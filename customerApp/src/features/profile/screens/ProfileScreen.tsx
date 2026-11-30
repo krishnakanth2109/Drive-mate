@@ -12,18 +12,22 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { useCustomer } from '../../../context/CustomerContext';
 import { profileService } from '../services/profileService';
+import { resolveAssetUrl } from '../../../services/api';
 
 export default function MyAccountScreen({ navigation }: any) {
-  const { logout, currentUser } = useCustomer();
+  const { logout, currentUser, setCurrentUser } = useCustomer();
   const [userData, setUserData] = useState<any>(currentUser);
   const [balances, setBalances] = useState<{ walletBalance: number; coinBalance: number; powerPass: any } | null>(null);
   const [rewards, setRewards] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
 
   const loadProfile = useCallback(async () => {
     try {
@@ -35,6 +39,8 @@ export default function MyAccountScreen({ navigation }: any) {
 
       if (meRes.status === 'fulfilled' && meRes.value) {
         setUserData(meRes.value);
+        setAvatarLoadFailed(false);
+        setCurrentUser({ ...currentUser, ...meRes.value });
         await AsyncStorage.setItem('user', JSON.stringify(meRes.value));
       } else {
         const userStr = await AsyncStorage.getItem('user');
@@ -55,9 +61,11 @@ export default function MyAccountScreen({ navigation }: any) {
     }
   }, []);
 
-  useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+  useFocusEffect(
+    useCallback(() => {
+      loadProfile();
+    }, [loadProfile])
+  );
 
   const handleLogout = () => {
     Alert.alert(
@@ -75,16 +83,18 @@ export default function MyAccountScreen({ navigation }: any) {
     { id: '2', title: 'My Rides', icon: 'time-outline', screen: 'MyRides' },
     { id: '3', title: 'Payment Methods', icon: 'card-outline', screen: 'Payment' },
     { id: '4', title: 'Notifications', icon: 'notifications-outline', screen: 'Notifications' },
-    { id: '5', title: 'Refer and Earn', icon: 'gift-outline', screen: 'ReferAndEarn' },
-    { id: '6', title: 'My Rewards', icon: 'medal-outline', screen: 'MyRewards' },
-    { id: '7', title: 'Settings', icon: 'settings-outline', screen: 'Settings' },
-    { id: '8', title: 'Help & Support', icon: 'help-circle-outline', screen: 'Help' },
+    { id: '5', title: 'Change Password', icon: 'key-outline', screen: 'ChangePassword' },
+    { id: '6', title: 'Refer and Earn', icon: 'gift-outline', screen: 'ReferAndEarn' },
+    { id: '7', title: 'My Rewards', icon: 'medal-outline', screen: 'MyRewards' },
+    { id: '8', title: 'Settings', icon: 'settings-outline', screen: 'Settings' },
+    { id: '9', title: 'Help & Support', icon: 'help-circle-outline', screen: 'Help' },
   ];
 
   const displayName = userData?.name || currentUser?.name || 'DriveMate Passenger';
   const displayPhone = userData?.phone || currentUser?.phone || userData?.email || 'No contact on file';
   const displayInitial = (displayName || 'P')[0].toUpperCase();
   const coinBalance = balances?.coinBalance ?? userData?.coinBalance ?? 0;
+  const resolvedAvatarUrl = resolveAssetUrl(userData?.avatarUrl || currentUser?.avatarUrl);
 
   return (
     <SafeAreaView style={[styles.safeArea, isDark && styles.safeAreaDark]}>
@@ -109,8 +119,21 @@ export default function MyAccountScreen({ navigation }: any) {
           onPress={() => navigation.navigate('EditProfile')}
         >
           <View style={styles.profileLeft}>
-            <View style={styles.avatarContainer}>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: '#f72585' }}>{displayInitial}</Text>
+            <View style={styles.avatarWrapper}>
+              <View style={styles.avatarContainer}>
+                {resolvedAvatarUrl && !avatarLoadFailed ? (
+                  <Image
+                    source={{ uri: resolvedAvatarUrl }}
+                    style={styles.avatarImage}
+                    onError={() => setAvatarLoadFailed(true)}
+                  />
+                ) : (
+                  <Text style={{ fontSize: 20, fontWeight: '800', color: '#f72585' }}>{displayInitial}</Text>
+                )}
+              </View>
+              <View style={styles.avatarEditBadge}>
+                <Ionicons name="camera" size={11} color="#fff" />
+              </View>
             </View>
             <View style={styles.profileInfo}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -312,16 +335,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  avatarWrapper: {
+    position: 'relative',
+    marginRight: 16,
+  },
   avatarContainer: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: '#f0f4f8',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
+    overflow: 'hidden',
     borderWidth: 2,
     borderColor: '#3b5998',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarEditBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#f72585',
+    borderWidth: 2,
+    borderColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   profileInfo: {
     justifyContent: 'center',

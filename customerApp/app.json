@@ -25,7 +25,14 @@
         "googleMaps": {
           "apiKey": "AIzaSyDOMtmUqwZCLcEHSGQI4WpBLnvBiEPmX2E"
         }
-      }
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "extra": {
       "eas": {
@@ -38,6 +45,21 @@
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#f72585",
+          "defaultChannel": "drivemate_rides"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos to update your profile picture.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use your camera to take a profile photo."
         }
       ],
       "expo-font"

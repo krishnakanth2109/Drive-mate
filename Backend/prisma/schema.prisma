@@ -31,10 +31,13 @@ model Customer {
   purpose             String?
   agreedTerms         Boolean         @default(true) @map("agreed_terms")
   avatarUrl           String?         @map("avatar_url")
+  avatarPublicId      String?         @map("avatar_public_id")
   bio                 String?
   isEmailVerified     Boolean         @default(false) @map("is_email_verified")
   emailOtp            String?         @map("email_otp")
   emailOtpExpires     DateTime?       @map("email_otp_expires")
+  passwordChangedAt   DateTime?       @map("password_changed_at")
+  pushEnabled         Boolean         @default(true) @map("push_enabled")
   createdAt           DateTime        @default(now()) @map("created_at")
   updatedAt           DateTime        @updatedAt @map("updated_at")
 
@@ -46,6 +49,7 @@ model Customer {
   receivedConnections UserConnection[] @relation("ReceivedConnections")
   sentMessages        DirectMessage[]  @relation("SentDirectMessages")
   receivedMessages    DirectMessage[]  @relation("ReceivedDirectMessages")
+  deviceTokens        DeviceToken[]
 
   @@map("customers")
 }
@@ -556,17 +560,44 @@ model Claim {
 }
 
 model Notification {
-  id        String    @id
-  userId    String    @map("user_id")
-  userModel String    @default("Customer") @map("user_model")
-  title     String
-  body      String
-  type      String    @default("system")
-  isRead    Boolean   @default(false) @map("is_read")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  id             String    @id
+  userId         String    @map("user_id")
+  userModel      String    @default("Customer") @map("user_model")
+  rideId         String?   @map("ride_id")
+  title          String
+  body           String
+  type           String    @default("system")
+  data           Json?
+  deliveryStatus String    @default("stored") @map("delivery_status")
+  isRead         Boolean   @default(false) @map("is_read")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
+  @@index([userId, isRead, createdAt])
   @@map("notifications")
+}
+
+model DeviceToken {
+  id         String    @id
+  userId     String    @map("user_id")
+  userModel  String    @default("Customer") @map("user_model")
+  customerId String?   @map("customer_id")
+  token      String    @unique
+  platform   String    @default("android")
+  tokenType  String    @default("fcm") @map("token_type")
+  deviceId   String?   @map("device_id")
+  deviceName String?   @map("device_name")
+  appVersion String?   @map("app_version")
+  isActive   Boolean   @default(true) @map("is_active")
+  lastUsedAt DateTime  @default(now()) @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([userId, userModel, isActive])
+  @@index([customerId, isActive])
+  @@map("device_tokens")
 }
 
 model PaymentMethod {

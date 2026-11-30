@@ -13,12 +13,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { notificationService, NotificationItem as ApiNotificationItem } from '../services/notificationService';
+import { handleNotificationNavigation } from '../services/pushNotificationService';
 import { extractApiErrorMessage, socket } from '../../../services/api';
 
 const getNotificationMeta = (type: string) => {
   switch (type) {
     case 'ride':
-      return { icon: 'checkmark-circle', color: '#06d6a0' };
+      return { icon: 'car-sport', color: '#06d6a0' };
     case 'promo':
     case 'bonus':
       return { icon: 'pricetag', color: '#f72585' };
@@ -34,26 +35,48 @@ const getNotificationMeta = (type: string) => {
 export default function NotificationsScreen() {
   const navigation = useNavigation<any>();
   const [notifications, setNotifications] = useState<ApiNotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchNotifications = useCallback(async () => {
+  const fetchNotifications = useCallback(async (targetPage = 1, append = false) => {
     try {
       setError(null);
-      const list = await notificationService.getNotifications();
-      setNotifications(Array.isArray(list) ? list : []);
+      const res = await notificationService.getNotifications({ page: targetPage, limit: 20 });
+      const items = Array.isArray(res?.notifications) ? res.notifications : [];
+      setNotifications((prev) => {
+        if (!append) return items;
+        const existingIds = new Set(prev.map((n) => n._id || n.id));
+        const merged = [...prev];
+        for (const item of items) {
+          const itemId = item._id || item.id;
+          if (!itemId || !existingIds.has(itemId)) {
+            merged.push(item);
+          }
+        }
+        return merged;
+      });
+      setUnreadCount(Number(res?.unreadCount ?? 0));
+      setPage(res?.pagination?.page ?? targetPage);
+      setHasMore(Boolean(res?.pagination?.hasMore));
     } catch (err: any) {
-      setError(extractApiErrorMessage(err, 'Unable to load notifications.'));
+      if (!append) {
+        setError(extractApiErrorMessage(err, 'Unable to load notifications.'));
+      }
     } finally {
       setLoading(false);
+      setLoadingMore(false);
       setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchNotifications();
-    const handleIncoming = () => fetchNotifications();
+    fetchNotifications(1, false);
+    const handleIncoming = () => fetchNotifications(1, false);
     socket.on('notification', handleIncoming);
     socket.on('ride_status_update', handleIncoming);
     return () => {
@@ -64,11 +87,40 @@ export default function NotificationsScreen() {
 
   const markAllRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setUnreadCount(0);
     try {
       await notificationService.markAllRead();
-    } catch (err) {
-      fetchNotifications();
+    } catch {
+      fetchNotifications(1, false);
     }
+  };
+
+  const handlePressNotification = async (item: ApiNotificationItem) => {
+    const id = item._id || item.id;
+    if (id && !item.isRead) {
+      setNotifications((prev) =>
+        prev.map((n) => ((n._id || n.id) === id ? { ...n, isRead: true } : n))
+      );
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+      notificationService.markRead(id).catch(() => null);
+    }
+
+    const payload: Record<string, any> = {
+      ...(item.data || {}),
+      notificationId: id,
+      rideId: item.rideId || item.data?.rideId,
+      type: item.data?.event || item.data?.type || item.type,
+    };
+
+    if (payload.rideId || payload.screen || item.type === 'payout') {
+      await handleNotificationNavigation(payload);
+    }
+  };
+
+  const handleLoadMore = () => {
+    if (loadingMore || loading || !hasMore) return;
+    setLoadingMore(true);
+    fetchNotifications(page + 1, true);
   };
 
   const renderItem = ({ item }: { item: ApiNotificationItem }) => {
@@ -83,7 +135,11 @@ export default function NotificationsScreen() {
       : '';
 
     return (
-      <View style={[styles.notificationCard, !item.isRead && styles.unreadCard]}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => handlePressNotification(item)}
+        style={[styles.notificationCard, !item.isRead && styles.unreadCard]}
+      >
         <View style={[styles.iconBox, { backgroundColor: `${meta.color}15` }]}>
           <Ionicons name={meta.icon as any} size={22} color={meta.color} />
         </View>
@@ -95,7 +151,7 @@ export default function NotificationsScreen() {
           <Text style={styles.notificationMessage}>{item.body}</Text>
           {timeText ? <Text style={styles.timeText}>{timeText}</Text> : null}
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -105,9 +161,11 @@ export default function NotificationsScreen() {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        <TouchableOpacity onPress={markAllRead} disabled={notifications.length === 0}>
-          <Text style={[styles.markReadText, notifications.length === 0 && { opacity: 0.4 }]}>Read All</Text>
+        <Text style={styles.headerTitle}>
+          Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
+        </Text>
+        <TouchableOpacity onPress={markAllRead} disabled={unreadCount === 0}>
+          <Text style={[styles.markReadText, unreadCount === 0 && { opacity: 0.4 }]}>Read All</Text>
         </TouchableOpacity>
       </View>
 
@@ -125,7 +183,7 @@ export default function NotificationsScreen() {
             style={{ marginTop: 14, backgroundColor: '#f72585', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
             onPress={() => {
               setLoading(true);
-              fetchNotifications();
+              fetchNotifications(1, false);
             }}
           >
             <Text style={{ color: '#fff', fontWeight: '700' }}>Retry</Text>
@@ -137,12 +195,19 @@ export default function NotificationsScreen() {
           keyExtractor={(item) => item._id || item.id || String(item.createdAt)}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.3}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator style={{ marginVertical: 16 }} size="small" color="#f72585" />
+            ) : undefined
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
-                fetchNotifications();
+                fetchNotifications(1, false);
               }}
               colors={['#f72585']}
             />

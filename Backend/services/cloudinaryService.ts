@@ -193,6 +193,28 @@ export const cloudinaryService = {
     }
     return { accessible: false, provider: 'unknown' };
   },
+
+  /**
+   * Safely remove an obsolete local fallback or Cloudinary asset
+   */
+  deleteImage: async (publicId?: string | null, imageUrl?: string | null): Promise<void> => {
+    try {
+      if (imageUrl && imageUrl.startsWith('/uploads/documents/')) {
+        const filename = path.basename(imageUrl);
+        const resolved = path.resolve(localUploadDir, filename);
+        if (resolved.startsWith(localUploadDir) && fs.existsSync(resolved)) {
+          fs.unlinkSync(resolved);
+        }
+        return;
+      }
+
+      if (publicId && !publicId.startsWith('http://') && !publicId.startsWith('https://')) {
+        await cloudinary.uploader.destroy(publicId).catch(() => null);
+      }
+    } catch (err: any) {
+      console.warn('[CloudinaryService] Cleanup warning (non-fatal):', err?.message || err);
+    }
+  },
 };
 
 export default cloudinaryService;

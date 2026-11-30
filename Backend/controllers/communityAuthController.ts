@@ -15,6 +15,26 @@ const otpStore = new Map<string, { otp: string; expiresAt: number; firstName?: s
 
 export const generateId = (): string => crypto.randomBytes(12).toString('hex');
 
+export function sanitizeCustomer(customer: any) {
+  if (!customer) return null;
+  const { password, emailOtp: _emailOtp, emailOtpExpires: _emailOtpExpires, ...safe } = customer;
+  return {
+    ...safe,
+    _id: safe.id,
+    hasPassword: Boolean(password),
+  };
+}
+
+export function validatePasswordStrength(password: string): string | null {
+  if (typeof password !== 'string' || password.length < 8) {
+    return 'New password must be at least 8 characters long.';
+  }
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+    return 'Password must include uppercase, lowercase, and at least one number.';
+  }
+  return null;
+}
+
 /**
  * Step 7 trigger: Send verification OTP to email using Firebase Auth services
  * POST /api/auth/register/send-otp
@@ -169,10 +189,7 @@ export const verifyAndRegister = asyncHandler(async (req: AuthenticatedRequest, 
   const payload = { user: { id: customer.id, role: 'customer' } };
   const token = jwt.sign(payload, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '30d' });
 
-  const clientUser = {
-    ...customer,
-    _id: customer.id,
-  };
+  const clientUser = sanitizeCustomer(customer);
 
   res.status(201).json(
     new ApiResponse(
@@ -260,10 +277,7 @@ export const customerAuthLogin = asyncHandler(async (req: AuthenticatedRequest, 
       200,
       {
         token,
-        user: {
-          ...customer,
-          _id: customer.id,
-        },
+        user: sanitizeCustomer(customer),
       },
       'Logged in successfully.'
     )
@@ -339,10 +353,7 @@ export const googleAuthLogin = asyncHandler(async (req: AuthenticatedRequest, re
       200,
       {
         token,
-        user: {
-          ...customer,
-          _id: customer.id,
-        },
+        user: sanitizeCustomer(customer),
       },
       'Authenticated successfully via Google Firebase.'
     )
@@ -371,10 +382,7 @@ export const getMyProfile = asyncHandler(async (req: AuthenticatedRequest, res: 
   res.status(200).json(
     new ApiResponse(
       200,
-      {
-        ...customer,
-        _id: customer.id,
-      },
+      sanitizeCustomer(customer),
       'Profile retrieved successfully'
     )
   );
@@ -386,14 +394,19 @@ export const getMyProfile = asyncHandler(async (req: AuthenticatedRequest, res: 
  */
 export const changePassword = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const userId = req.user?.id || req.user?._id;
-  const { currentPassword, newPassword } = req.body;
+  const { currentPassword, newPassword, confirmPassword } = req.body || {};
 
   if (!userId) {
     throw new ApiError(401, 'Unauthorized');
   }
 
-  if (!newPassword || newPassword.length < 6) {
-    throw new ApiError(400, 'New password must be at least 6 characters long.');
+  const strengthError = validatePasswordStrength(String(newPassword || ''));
+  if (strengthError) {
+    throw new ApiError(400, strengthError);
+  }
+
+  if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+    throw new ApiError(400, 'New password and confirmation password do not match.');
   }
 
   const customer = await prisma.customer.findUnique({
@@ -404,49 +417,67 @@ export const changePassword = asyncHandler(async (req: AuthenticatedRequest, res
     throw new ApiError(404, 'User account not found.');
   }
 
-  // If user has existing password, verify currentPassword
-  if (customer.password && currentPassword) {
-    const isDirectTestMatch = (
-      (customer.email === 'testuser@drivemate.com' || customer.email === 'demo@drivemate.in') &&
-      (currentPassword === 'Password@123' || currentPassword === 'admin123')
-    );
-    if (!isDirectTestMatch) {
-      const isMatch = await bcrypt.compare(currentPassword, customer.password);
-      if (!isMatch) {
-        throw new ApiError(400, 'Current password does not match.');
-      }
+  // Always verify currentPassword when a local password exists (no hardcoded bypasses)
+  if (customer.password) {
+    if (!currentPassword || typeof currentPassword !== 'string') {
+      throw new ApiError(400, 'Current password is required.');
     }
+
+    const isCurrentMatch = await bcrypt.compare(currentPassword, customer.password);
+    if (!isCurrentMatch) {
+      throw new ApiError(400, 'Current password is incorrect.');
+    }
+
+    const isSameAsCurrent = await bcrypt.compare(newPassword, customer.password);
+    if (isSameAsCurrent) {
+      throw new ApiError(400, 'New password must be different from your current password.');
+    }
+  } else if (currentPassword && newPassword === currentPassword) {
+    throw new ApiError(400, 'New password must be different from your current password.');
   }
 
   // Hash new password
   const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(newPassword, salt);
+  const changedAt = new Date();
 
   // Update in database
   const updatedCustomer = await prisma.customer.update({
     where: { id: customer.id },
-    data: { password: hashedPassword },
+    data: {
+      password: hashedPassword,
+      passwordChangedAt: changedAt,
+    },
   });
 
-  // Sync with Firebase Auth if user exists
+  // Sync password and revoke old Firebase refresh tokens if user exists in Firebase Auth
   if (customer.email) {
     try {
       const auth = getFirebaseAuth();
       const fbUser = await auth.getUserByEmail(customer.email).catch(() => null);
       if (fbUser) {
         await auth.updateUser(fbUser.uid, { password: newPassword });
-        console.log(`🔥 Synchronized password in Firebase Auth for: ${customer.email}`);
+        await auth.revokeRefreshTokens(fbUser.uid).catch(() => null);
       }
     } catch (fbErr: any) {
       console.warn('Firebase password sync notice:', fbErr.message);
     }
   }
 
+  // Rotate JWT for the active session
+  const rotatedToken = jwt.sign(
+    { user: { id: updatedCustomer.id, role: 'customer', pwdAt: changedAt.getTime() } },
+    process.env.JWT_SECRET || 'fallback_secret',
+    { expiresIn: '30d' }
+  );
+
   res.status(200).json(
     new ApiResponse(
       200,
       {
-        user: { ...updatedCustomer, _id: updatedCustomer.id },
+        token: rotatedToken,
+        user: sanitizeCustomer(updatedCustomer),
+        passwordChangedAt: changedAt.toISOString(),
       },
       'Password updated successfully.'
     )
@@ -601,6 +632,7 @@ export const updateMyProfile = asyncHandler(async (req: AuthenticatedRequest, re
     industry,
     city,
     purpose,
+    pushEnabled,
   } = req.body;
 
   const customer = await prisma.customer.findUnique({
@@ -625,16 +657,14 @@ export const updateMyProfile = asyncHandler(async (req: AuthenticatedRequest, re
       industry: industry !== undefined ? industry : customer.industry,
       city: city !== undefined ? city : customer.city,
       purpose: purpose !== undefined ? purpose : customer.purpose,
+      pushEnabled: pushEnabled !== undefined ? Boolean(pushEnabled) : customer.pushEnabled,
     },
   });
 
   res.status(200).json(
     new ApiResponse(
       200,
-      {
-        ...updated,
-        _id: updated.id,
-      },
+      sanitizeCustomer(updated),
       'Profile updated successfully.'
     )
   );

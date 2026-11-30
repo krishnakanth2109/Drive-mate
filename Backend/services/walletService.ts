@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import Razorpay from 'razorpay';
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../utils/ApiError.js';
+import { notifyCustomer } from './pushNotificationService.js';
 
 // Safe dynamic getters with reliable test fallbacks
 export const getRazorpayKeyId = (): string =>
@@ -300,6 +301,16 @@ export async function verifyTopupPayment(
         errorDescription: 'Invalid cryptographic signature from gateway',
       },
     });
+    if (effectiveUserType === 'customer') {
+      notifyCustomer({
+        customerId: effectiveUserId,
+        title: 'Payment Verification Failed',
+        body: `Your wallet top-up of ₹${Number(order.amount).toFixed(0)} could not be verified.`,
+        eventType: 'payment_failed',
+        screen: 'Wallet',
+        data: { orderId: order.orderId, amount: Number(order.amount), status: 'failed' },
+      }).catch(() => null);
+    }
     throw new ApiError(400, 'Invalid payment signature. Verification failed.');
   }
 
@@ -468,6 +479,23 @@ export async function verifyTopupPayment(
     return { wallet: updatedWallet, transaction: newTx, duplicate: false };
   });
 
+  if (!result.duplicate && effectiveUserType === 'customer') {
+    notifyCustomer({
+      customerId: effectiveUserId,
+      title: 'Wallet Recharged!',
+      body: `₹${Number(order.amount).toFixed(0)} added to your DriveMate Wallet. New balance: ₹${Number(result.wallet?.balance ?? 0).toFixed(0)}.`,
+      eventType: 'wallet_topup',
+      screen: 'Wallet',
+      data: {
+        orderId: order.orderId,
+        paymentId: razorpay_payment_id,
+        amount: Number(order.amount),
+        newBalance: Number(result.wallet?.balance ?? 0),
+        status: 'paid',
+      },
+    }).catch(() => null);
+  }
+
   return {
     success: true,
     message: 'Wallet credited successfully',
@@ -499,7 +527,7 @@ export async function deductRideFare(
 
   const wallet = await getOrCreateWallet(userId, userType);
 
-  return await prisma.$transaction(async (tx) => {
+  const deductResult = await prisma.$transaction(async (tx) => {
     // 1. Check idempotency
     if (idempotencyKey) {
       const existingTx = await tx.walletTransaction.findUnique({
@@ -608,11 +636,30 @@ export async function deductRideFare(
 
     return {
       success: true,
+      alreadyProcessed: false,
       message: 'Fare deducted successfully from wallet',
       newBalance: Number(updatedWallet.balance),
       transaction: newTx,
     };
   });
+
+  if (userType === 'customer' && !deductResult.alreadyProcessed) {
+    notifyCustomer({
+      customerId: userId,
+      title: 'Ride Fare Paid',
+      body: `₹${Number(amount).toFixed(0)} paid from your wallet for ride #${rideId.slice(-6)}. Balance: ₹${Number(deductResult.newBalance ?? 0).toFixed(0)}.`,
+      eventType: 'payment_success',
+      rideId,
+      screen: 'RideHistoryDetails',
+      data: {
+        amount: Number(amount),
+        newBalance: Number(deductResult.newBalance ?? 0),
+        rideId,
+      },
+    }).catch(() => null);
+  }
+
+  return deductResult;
 }
 
 /**
@@ -637,7 +684,7 @@ export async function creditRefund(
 
   const wallet = await getOrCreateWallet(userId, userType);
 
-  return await prisma.$transaction(async (tx) => {
+  const refundResult = await prisma.$transaction(async (tx) => {
     if (idempotencyKey) {
       const existingTx = await tx.walletTransaction.findUnique({
         where: { idempotencyKey },
@@ -716,11 +763,29 @@ export async function creditRefund(
 
     return {
       success: true,
+      alreadyProcessed: false,
       message: 'Refund credited to wallet successfully',
       newBalance: Number(updatedWallet.balance),
       transaction: newTx,
     };
   });
+
+  if (userType === 'customer' && !refundResult.alreadyProcessed) {
+    notifyCustomer({
+      customerId: userId,
+      title: 'Refund Credited',
+      body: `₹${Number(amount).toFixed(0)} has been refunded to your DriveMate Wallet (${reason}).`,
+      eventType: 'refund_credited',
+      screen: 'Wallet',
+      data: {
+        amount: Number(amount),
+        newBalance: Number(refundResult.newBalance ?? 0),
+        referenceId: referenceId || '',
+      },
+    }).catch(() => null);
+  }
+
+  return refundResult;
 }
 
 /**
@@ -789,6 +854,24 @@ export async function handleRazorpayWebhook(rawBody: Buffer | string, signature:
           errorDescription: payment.error_description || 'Payment failed on provider',
         },
       });
+
+      const failedOrder = await prisma.paymentOrder.findUnique({
+        where: { orderId },
+      });
+      if (failedOrder && failedOrder.userType === 'customer') {
+        notifyCustomer({
+          customerId: failedOrder.userId,
+          title: 'Payment Failed',
+          body: `Your wallet recharge of ₹${Number(failedOrder.amount).toFixed(0)} failed. Please try again.`,
+          eventType: 'payment_failed',
+          screen: 'Wallet',
+          data: {
+            orderId,
+            amount: Number(failedOrder.amount),
+            status: 'failed',
+          },
+        }).catch(() => null);
+      }
     }
   }
 
@@ -907,6 +990,23 @@ export async function simulateTestPayment(
 
     return { wallet: updatedWallet, transaction: newTx };
   });
+
+  if (userType === 'customer' && !result.duplicate) {
+    notifyCustomer({
+      customerId: userId,
+      title: 'Wallet Recharged!',
+      body: `₹${Number(order.amount).toFixed(0)} added to your DriveMate Wallet. Available balance: ₹${Number(result.wallet?.balance ?? 0).toFixed(0)}.`,
+      eventType: 'wallet_topup',
+      screen: 'Wallet',
+      data: {
+        orderId,
+        paymentId: simulatedPaymentId,
+        amount: Number(order.amount),
+        newBalance: Number(result.wallet?.balance ?? 0),
+        status: 'paid',
+      },
+    }).catch(() => null);
+  }
 
   return {
     success: true,

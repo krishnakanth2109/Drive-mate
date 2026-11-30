@@ -46,6 +46,23 @@ export const resolveBaseUrl = (): string => {
 export const BASE_URL = resolveBaseUrl();
 console.log('[CustomerApp API] Base URL:', BASE_URL);
 
+export function resolveAssetUrl(url?: string | null): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('file://') ||
+    trimmed.startsWith('content://') ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed;
+  }
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${BASE_URL}${normalizedPath}`;
+}
+
 export const api = axios.create({
   baseURL: `${BASE_URL}/api`,
   timeout: 15000,

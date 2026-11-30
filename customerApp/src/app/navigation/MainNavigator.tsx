@@ -15,6 +15,7 @@ import RateDriverScreen from '../../features/ratings/screens/RateDriverScreen';
 import FAQScreen from '../../features/support/screens/FAQScreen';
 import SupportTicketScreen from '../../features/support/screens/SupportTicketScreen';
 import PaymentScreen from '../../features/payments/screens/PaymentScreen';
+import ChangePasswordScreen from '../../features/profile/screens/ChangePasswordScreen';
 
 const Stack = createStackNavigator();
 
@@ -36,6 +37,7 @@ export default function MainNavigator() {
       <Stack.Screen name="RideHistory" component={RideHistoryScreen} />
       <Stack.Screen name="RideHistoryDetails" component={RideHistoryDetailsScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="RateDriver" component={RateDriverScreen} />
       <Stack.Screen name="Payment" component={PaymentScreen} />
     </Stack.Navigator>

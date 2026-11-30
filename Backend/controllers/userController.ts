@@ -8,6 +8,9 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { getDistanceFromLatLonInKm } from '../services/locationService.js';
+import { notifyCustomer } from '../services/pushNotificationService.js';
+
+const approachingNotifiedRides = new Set<string>();
 
 // Generates a 24-character hex ID matching MongoDB ObjectId format for seamless client compatibility
 export const generateId = (): string => crypto.randomBytes(12).toString('hex');
@@ -160,9 +163,11 @@ export const customerLogin = asyncHandler(async (req: AuthenticatedRequest, res:
   const payload = { user: { id: customer.id, role: 'customer' } };
   const token = jwt.sign(payload, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '30d' });
 
+  const { password: _pwd, emailOtp: _otp, emailOtpExpires: _otpExp, ...safeCustomer } = customer;
   const clientUser = {
-    ...customer,
+    ...safeCustomer,
     _id: customer.id,
+    hasPassword: Boolean(_pwd),
   };
 
   res.status(200).json(new ApiResponse(200, { token, user: clientUser }, 'Login successful'));
@@ -192,6 +197,60 @@ export const updateLocation = asyncHandler(async (req: AuthenticatedRequest, res
       heading: heading ? parseFloat(heading) : 0,
       vehicleType: rider.vehicleType || 'bike',
     });
+  }
+
+  // Opportunistic deduplicated "Driver Approaching" push when <= 500m from pickup
+  const driverLat = parseFloat(lat);
+  const driverLng = parseFloat(lng);
+  if (!isNaN(driverLat) && !isNaN(driverLng)) {
+    Promise.resolve()
+      .then(async () => {
+        const activeRide = await prisma.ride.findFirst({
+          where: {
+            riderId: rider.id,
+            status: 'accepted',
+          },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            customerId: true,
+            pickupLat: true,
+            pickupLng: true,
+          },
+        });
+        if (
+          activeRide?.customerId &&
+          activeRide.pickupLat != null &&
+          activeRide.pickupLng != null &&
+          !approachingNotifiedRides.has(activeRide.id)
+        ) {
+          const distKm = getDistanceFromLatLonInKm(
+            driverLat,
+            driverLng,
+            activeRide.pickupLat,
+            activeRide.pickupLng
+          );
+          const distMeters = Math.round(distKm * 1000);
+          if (distMeters > 50 && distMeters <= 500) {
+            approachingNotifiedRides.add(activeRide.id);
+            if (approachingNotifiedRides.size > 500) {
+              const first = approachingNotifiedRides.values().next().value;
+              if (first) approachingNotifiedRides.delete(first);
+            }
+            await notifyCustomer({
+              customerId: activeRide.customerId,
+              title: 'Driver Approaching',
+              body: `${rider.name} is about ${distMeters} m away from your pickup location.`,
+              eventType: 'driver_approaching',
+              rideId: activeRide.id,
+              io: req.io,
+              screen: 'LiveTracking',
+              data: { distanceMeters: distMeters, status: 'accepted' },
+            });
+          }
+        }
+      })
+      .catch(() => null);
   }
 
   res.status(200).json(new ApiResponse(200, null, 'Location updated'));

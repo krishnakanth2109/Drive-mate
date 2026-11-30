@@ -11,6 +11,7 @@ import {
 } from '../services/locationService.js';
 import { calculateDynamicSurge, broadcastCitySurgeUpdate } from '../services/surgeService.js';
 import { declareArrivalAtTarget } from '../services/geofenceService.js';
+import { notifyCustomer } from '../services/pushNotificationService.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -385,6 +386,23 @@ export const createRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
     });
   }
 
+  if (savedRide.customerId) {
+    notifyCustomer({
+      customerId: savedRide.customerId,
+      title: 'Looking for Your Driver',
+      body: `Searching nearby ${pricingConfig.label} drivers from ${savedRide.pickupPlaceName || savedRide.pickupAddress || 'pickup'} to ${savedRide.dropPlaceName || savedRide.dropAddress || 'drop'}.`,
+      eventType: 'ride_created',
+      rideId: savedRide.id,
+      io: req.io,
+      screen: 'LiveTracking',
+      data: {
+        status: 'pending',
+        vehicleType: savedRide.vehicleType,
+        fare: authoritativeFare,
+      },
+    }).catch(() => null);
+  }
+
   res.status(201).json(new ApiResponse(201, clientRidePayload, 'Ride created successfully'));
 
   // Timeout after 15 seconds if ride remains unassigned
@@ -396,6 +414,19 @@ export const createRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
           where: { id: savedRide.id },
           data: { status: 'cancelled', cancellationReason: 'No riders accepted within dispatch timeout' },
         });
+
+        if (rideCheck.customerId) {
+          notifyCustomer({
+            customerId: rideCheck.customerId,
+            title: 'No Drivers Available',
+            body: 'No drivers accepted your request in time. Please try booking again.',
+            eventType: 'ride_cancelled',
+            rideId: rideCheck.id,
+            io: req.io,
+            screen: 'RideHistoryDetails',
+            data: { status: 'cancelled' },
+          }).catch(() => null);
+        }
 
         if (req.io) {
           if (rideCheck.customerId) {
@@ -489,6 +520,23 @@ export const acceptRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
       lng: updatedRide.pickupLng,
       pickupAddress: updatedRide.pickupAddress,
     });
+  }
+
+  if (updatedRide.customerId) {
+    notifyCustomer({
+      customerId: updatedRide.customerId,
+      title: 'Driver Assigned!',
+      body: `${rider.name} accepted your ride (${rider.vehicleType || 'Vehicle'}). Share OTP ${updatedRide.otp} at pickup.`,
+      eventType: 'ride_accepted',
+      rideId: updatedRide.id,
+      io: req.io,
+      screen: 'LiveTracking',
+      data: {
+        status: 'accepted',
+        driverName: rider.name,
+        otp: updatedRide.otp,
+      },
+    }).catch(() => null);
   }
 
   res.status(200).json(new ApiResponse(200, { ride: clientRide }, 'Ride accepted successfully'));
@@ -661,6 +709,59 @@ function emitRideStatusRealtime(
   }
 }
 
+function dispatchRideStatusPushNotification(io: any, ride: any) {
+  if (!ride?.customerId) return;
+  const dropLabel = ride.dropPlaceName || ride.dropAddress || 'your destination';
+  const pickupLabel = ride.pickupPlaceName || ride.pickupAddress || 'pickup';
+
+  if (ride.status === 'arrived') {
+    notifyCustomer({
+      customerId: ride.customerId,
+      title: 'Driver Arrived at Pickup',
+      body: `Your driver is waiting at ${pickupLabel}. Share OTP ${ride.otp || ''} to begin (${FREE_WAIT_MINUTES} min free wait).`,
+      eventType: 'driver_arrived',
+      rideId: ride.id,
+      io,
+      screen: 'LiveTracking',
+      data: { status: 'arrived', otp: ride.otp },
+    }).catch(() => null);
+  } else if (ride.status === 'ongoing') {
+    notifyCustomer({
+      customerId: ride.customerId,
+      title: 'Ride Started',
+      body: `Your trip to ${dropLabel} is underway. Have a safe ride!`,
+      eventType: 'ride_started',
+      rideId: ride.id,
+      io,
+      screen: 'LiveTracking',
+      data: { status: 'ongoing' },
+    }).catch(() => null);
+  } else if (ride.status === 'drop_arrived') {
+    notifyCustomer({
+      customerId: ride.customerId,
+      title: 'Arrived at Drop Location',
+      body: `Your driver has reached ${dropLabel}.`,
+      eventType: 'drop_arrived',
+      rideId: ride.id,
+      io,
+      screen: 'LiveTracking',
+      data: { status: 'drop_arrived' },
+    }).catch(() => null);
+  } else if (ride.status === 'completed') {
+    const fareValue = Number(ride.fare || 0);
+    notifyCustomer({
+      customerId: ride.customerId,
+      title: 'Ride Completed',
+      body: `Trip ${formatRideDisplayId(ride.id)} finished. Total fare: ₹${fareValue.toFixed(0)}. Tap to view details.`,
+      eventType: 'ride_completed',
+      rideId: ride.id,
+      io,
+      screen: 'RideHistoryDetails',
+      data: { status: 'completed', fare: fareValue },
+    }).catch(() => null);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 7B. Declare Pickup Arrival (Server-Validated 50m Haversine Geofence)
 // ---------------------------------------------------------------------------
@@ -682,6 +783,7 @@ export const arriveAtPickupEndpoint = asyncHandler(async (req: AuthenticatedRequ
 
   scheduleFreeWaitExpiryCheck(req.io, updatedRide.id);
   emitRideStatusRealtime(req.io, updatedRide, clientRide, { waitInfo, geofence });
+  dispatchRideStatusPushNotification(req.io, updatedRide);
 
   res.status(200).json(
     new ApiResponse(200, { ride: clientRide, waitInfo, geofence }, 'Driver arrived at pickup location')
@@ -706,6 +808,7 @@ export const arriveAtDropEndpoint = asyncHandler(async (req: AuthenticatedReques
 
   const clientRide = formatRideForClient(updatedRide);
   emitRideStatusRealtime(req.io, updatedRide, clientRide, { geofence });
+  dispatchRideStatusPushNotification(req.io, updatedRide);
 
   res.status(200).json(
     new ApiResponse(200, { ride: clientRide, geofence }, 'Driver reached drop location')
@@ -737,6 +840,7 @@ export const updateRideStatus = asyncHandler(async (req: AuthenticatedRequest, r
     const waitInfo = buildWaitInfo(updatedRide.arrivedAt);
     scheduleFreeWaitExpiryCheck(req.io, updatedRide.id);
     emitRideStatusRealtime(req.io, updatedRide, clientRide, { waitInfo, geofence });
+    dispatchRideStatusPushNotification(req.io, updatedRide);
     return res
       .status(200)
       .json(new ApiResponse(200, { ride: clientRide, waitInfo, geofence }, 'Ride status updated to arrived'));
@@ -752,6 +856,7 @@ export const updateRideStatus = asyncHandler(async (req: AuthenticatedRequest, r
     });
     const clientRide = formatRideForClient(updatedRide);
     emitRideStatusRealtime(req.io, updatedRide, clientRide, { geofence });
+    dispatchRideStatusPushNotification(req.io, updatedRide);
     return res
       .status(200)
       .json(new ApiResponse(200, { ride: clientRide, geofence }, 'Ride status updated to drop_arrived'));
@@ -833,6 +938,7 @@ export const updateRideStatus = asyncHandler(async (req: AuthenticatedRequest, r
   const waitInfo = buildWaitInfo(updatedRide?.arrivedAt);
 
   emitRideStatusRealtime(req.io, updatedRide, clientRide, { waitInfo });
+  dispatchRideStatusPushNotification(req.io, updatedRide);
 
   if (status === 'completed' && ride.riderId) {
     await prisma.rider.update({
@@ -897,6 +1003,22 @@ export const cancelRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
 
   if (ride.customerId && req.io) {
     req.io.to(ride.customerId).emit('ride_cancelled', { rideId, reason });
+  }
+
+  if (updatedRide.customerId) {
+    notifyCustomer({
+      customerId: updatedRide.customerId,
+      title: 'Ride Cancelled',
+      body: `Trip ${formatRideDisplayId(updatedRide.id)} was cancelled. ${cancellationReason}`,
+      eventType: 'ride_cancelled',
+      rideId: updatedRide.id,
+      io: req.io,
+      screen: 'RideHistoryDetails',
+      data: {
+        status: 'cancelled',
+        reason: cancellationReason,
+      },
+    }).catch(() => null);
   }
 
   if (req.io) {

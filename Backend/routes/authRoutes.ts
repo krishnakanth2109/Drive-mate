@@ -29,7 +29,7 @@ router.post('/firebase-login', authLimiter, googleAuthLogin);
 // Password Management (Forgot / Reset / Change)
 router.post('/forgot-password', otpLimiter, forgotPassword);
 router.post('/reset-password', otpLimiter, resetPasswordWithOtp);
-router.post('/change-password', auth, changePassword);
+router.post('/change-password', authLimiter, auth, changePassword);
 
 // Commuter Profile
 router.get('/me', auth, getMyProfile);

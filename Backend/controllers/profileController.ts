@@ -6,6 +6,15 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { getAuthoritativeWallet } from '../services/walletService.js';
+import cloudinaryService from '../services/cloudinaryService.js';
+import {
+  registerCustomerDeviceToken,
+  unregisterCustomerDeviceToken,
+  isValidDeviceTokenFormat,
+} from '../services/pushNotificationService.js';
+import { sanitizeCustomer } from './communityAuthController.js';
+import { ALLOWED_AVATAR_MIME_TYPES, MAX_AVATAR_BYTES } from '../middleware/avatarUpload.js';
+import { invalidateRouteCache } from '../middleware/cacheMiddleware.js';
 
 export const getPaymentMethods = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const userId = req.user?.id || req.user?._id;
@@ -197,30 +206,289 @@ export const getNotifications = asyncHandler(async (req: AuthenticatedRequest, r
   const userId = req.user?.id || req.user?._id;
   if (!userId) throw new ApiError(401, 'Unauthorized');
 
-  const notifications = await prisma.notification.findMany({
-    where: { userId },
-    orderBy: { createdAt: 'desc' },
-  });
+  const page = Math.max(parseInt(String(req.query.page || '1'), 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(String(req.query.limit || '20'), 10) || 20, 1), 100);
+  const unreadOnly = String(req.query.unreadOnly || 'false').toLowerCase() === 'true';
 
+  const whereClause: any = { userId: String(userId) };
+  if (unreadOnly) {
+    whereClause.isRead = false;
+  }
+
+  const [total, unreadCount, notifications] = await Promise.all([
+    prisma.notification.count({ where: whereClause }),
+    prisma.notification.count({ where: { userId: String(userId), isRead: false } }),
+    prisma.notification.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
   const formatted = notifications.map((n) => ({
     ...n,
     _id: n.id,
     user: n.userId,
   }));
 
-  res.status(200).json(new ApiResponse(200, formatted, 'Notifications fetched successfully'));
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        notifications: formatted,
+        unreadCount,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasMore: page < totalPages,
+        },
+      },
+      'Notifications fetched successfully'
+    )
+  );
 });
 
 export const markNotificationsRead = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const userId = req.user?.id || req.user?._id;
   if (!userId) throw new ApiError(401, 'Unauthorized');
 
-  await prisma.notification.updateMany({
-    where: { userId, isRead: false },
+  const result = await prisma.notification.updateMany({
+    where: { userId: String(userId), isRead: false },
     data: { isRead: true },
   });
 
-  res.status(200).json(new ApiResponse(200, null, 'All marked as read'));
+  await invalidateRouteCache('/api/profile/notifications*').catch(() => null);
+
+  res.status(200).json(
+    new ApiResponse(200, { modifiedCount: result?.count ?? 0, unreadCount: 0 }, 'All marked as read')
+  );
+});
+
+export const markNotificationReadById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id || req.user?._id;
+  if (!userId) throw new ApiError(401, 'Unauthorized');
+
+  const notificationId = String(req.params.id || '');
+  if (!notificationId) throw new ApiError(400, 'Notification ID is required');
+
+  const existing = await prisma.notification.findUnique({
+    where: { id: notificationId },
+  });
+
+  if (!existing || existing.userId !== String(userId)) {
+    throw new ApiError(404, 'Notification not found');
+  }
+
+  const updated = existing.isRead
+    ? existing
+    : await prisma.notification.update({
+        where: { id: notificationId },
+        data: { isRead: true },
+      });
+
+  const unreadCount = await prisma.notification.count({
+    where: { userId: String(userId), isRead: false },
+  });
+
+  await invalidateRouteCache('/api/profile/notifications*').catch(() => null);
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        notification: { ...updated, _id: updated.id, user: updated.userId },
+        unreadCount,
+      },
+      'Notification marked as read'
+    )
+  );
+});
+
+export const updateNotificationPreferences = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id || req.user?._id;
+  if (!userId) throw new ApiError(401, 'Unauthorized');
+
+  const { pushEnabled } = req.body || {};
+  if (typeof pushEnabled !== 'boolean') {
+    throw new ApiError(400, 'pushEnabled boolean value is required');
+  }
+
+  const updated = await prisma.customer.update({
+    where: { id: String(userId) },
+    data: { pushEnabled },
+  });
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      { pushEnabled: updated.pushEnabled, user: sanitizeCustomer(updated) },
+      `Push notifications ${updated.pushEnabled ? 'enabled' : 'disabled'}`
+    )
+  );
+});
+
+export const registerFcmToken = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id || req.user?._id;
+  if (!userId) throw new ApiError(401, 'Unauthorized');
+
+  const { token, platform, tokenType, deviceId, deviceName, appVersion } = req.body || {};
+  if (!isValidDeviceTokenFormat(token)) {
+    throw new ApiError(400, 'A valid non-empty device push token is required');
+  }
+
+  const saved = await registerCustomerDeviceToken({
+    userId: String(userId),
+    userModel: req.user?.role === 'rider' ? 'Rider' : 'Customer',
+    token: String(token).trim(),
+    platform,
+    tokenType,
+    deviceId,
+    deviceName,
+    appVersion,
+  });
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        id: saved.id,
+        platform: saved.platform,
+        tokenType: saved.tokenType,
+        deviceId: saved.deviceId,
+        deviceName: saved.deviceName,
+        isActive: saved.isActive,
+        lastUsedAt: saved.lastUsedAt,
+      },
+      'Push notification device token registered'
+    )
+  );
+});
+
+export const removeFcmToken = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id || req.user?._id;
+  if (!userId) throw new ApiError(401, 'Unauthorized');
+
+  const token = (req.body?.token || req.query?.token || '') as string;
+  const deviceId = (req.body?.deviceId || req.query?.deviceId || '') as string;
+
+  const result = await unregisterCustomerDeviceToken({
+    userId: String(userId),
+    token: token || undefined,
+    deviceId: deviceId || undefined,
+  });
+
+  res.status(200).json(
+    new ApiResponse(200, result, 'Push notification device token removed')
+  );
+});
+
+export const uploadProfileAvatar = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id || req.user?._id;
+  if (!userId) throw new ApiError(401, 'Unauthorized');
+
+  const customer = await prisma.customer.findUnique({
+    where: { id: String(userId) },
+  });
+  if (!customer) throw new ApiError(404, 'Customer account not found');
+
+  let uploadPayload = '';
+
+  if (req.file && req.file.buffer) {
+    const mime = (req.file.mimetype || 'image/jpeg').toLowerCase();
+    if (!ALLOWED_AVATAR_MIME_TYPES.includes(mime)) {
+      throw new ApiError(400, 'Invalid image format. Allowed formats: JPG, JPEG, PNG, WEBP, HEIC.');
+    }
+    if (req.file.size > MAX_AVATAR_BYTES) {
+      throw new ApiError(400, 'Profile photo must be 5 MB or smaller.');
+    }
+    uploadPayload = `data:${mime};base64,${req.file.buffer.toString('base64')}`;
+  } else {
+    const rawBase64 = req.body?.base64Image || req.body?.image;
+    if (!rawBase64 || typeof rawBase64 !== 'string') {
+      throw new ApiError(400, 'Profile photo file or valid image data is required.');
+    }
+    const match = rawBase64.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/s);
+    if (!match) {
+      throw new ApiError(400, 'Image must be a valid JPEG, PNG, WEBP, or HEIC base64 data URI.');
+    }
+    const mime = match[1].toLowerCase();
+    if (!ALLOWED_AVATAR_MIME_TYPES.includes(mime)) {
+      throw new ApiError(400, 'Invalid image format. Allowed formats: JPG, JPEG, PNG, WEBP, HEIC.');
+    }
+    const estimatedBytes = Buffer.byteLength(match[2], 'base64');
+    if (estimatedBytes > MAX_AVATAR_BYTES) {
+      throw new ApiError(400, 'Profile photo must be 5 MB or smaller.');
+    }
+    uploadPayload = rawBase64;
+  }
+
+  const uploaded = await cloudinaryService.uploadImage(
+    uploadPayload,
+    'drivemate/avatars',
+    `avatar_${String(userId)}`
+  );
+
+  // Clean up previous avatar asset if one existed and is distinct from the newly created path
+  if (customer.avatarUrl && customer.avatarUrl !== uploaded.url) {
+    await cloudinaryService.deleteImage(customer.avatarPublicId, customer.avatarUrl);
+  }
+
+  const updated = await prisma.customer.update({
+    where: { id: String(userId) },
+    data: {
+      avatarUrl: uploaded.url,
+      avatarPublicId: uploaded.publicId,
+    },
+  });
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        avatarUrl: updated.avatarUrl,
+        provider: uploaded.provider,
+        user: sanitizeCustomer(updated),
+      },
+      'Profile photo updated successfully.'
+    )
+  );
+});
+
+export const deleteProfileAvatar = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id || req.user?._id;
+  if (!userId) throw new ApiError(401, 'Unauthorized');
+
+  const customer = await prisma.customer.findUnique({
+    where: { id: String(userId) },
+  });
+  if (!customer) throw new ApiError(404, 'Customer account not found');
+
+  if (customer.avatarUrl || customer.avatarPublicId) {
+    await cloudinaryService.deleteImage(customer.avatarPublicId, customer.avatarUrl);
+  }
+
+  const updated = await prisma.customer.update({
+    where: { id: String(userId) },
+    data: {
+      avatarUrl: null,
+      avatarPublicId: null,
+    },
+  });
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        avatarUrl: null,
+        user: sanitizeCustomer(updated),
+      },
+      'Profile photo removed successfully.'
+    )
+  );
 });
 
 export const getClaims = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

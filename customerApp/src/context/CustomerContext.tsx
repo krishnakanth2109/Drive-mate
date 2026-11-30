@@ -10,6 +10,8 @@ import { Alert } from 'react-native';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, socket, connectSocket } from '../services/api';
+import { clearPendingNavigation } from '../app/navigation/navigationRef';
+import { unregisterCustomerPushNotifications } from '../features/notifications/services/pushNotificationService';
 
 // ─────────────────────────────────────────────
 // Types
@@ -168,9 +170,12 @@ export interface CustomerUser {
   _id?: string;
   name: string;
   email: string;
-  phone: string;
+  phone?: string;
   rating?: number;
   avatar?: string;
+  avatarUrl?: string | null;
+  pushEnabled?: boolean;
+  hasPassword?: boolean;
   walletBalance?: number;
 }
 
@@ -746,7 +751,9 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
   // ── Logout ─────────────────────────────────
   const logout = useCallback(
     async (navigation: any) => {
+      await unregisterCustomerPushNotifications().catch(() => null);
       await AsyncStorage.multiRemove(['token', 'user', 'userId']);
+      clearPendingNavigation();
       setCurrentUser(null);
       setIsLoggedIn(false);
       socket.disconnect();

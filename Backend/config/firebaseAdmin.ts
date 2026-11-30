@@ -1,11 +1,21 @@
 import { initializeApp, cert, getApps, App } from 'firebase-admin/app';
 import { getAuth, Auth } from 'firebase-admin/auth';
+import { getMessaging, Messaging } from 'firebase-admin/messaging';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
 let firebaseApp: App | null = null;
 let firebaseAuth: Auth | null = null;
+let firebaseMessaging: Messaging | null = null;
+
+export function isFirebaseAdminConfigured(): boolean {
+  return Boolean(
+    process.env.FIREBASE_PROJECT_ID &&
+    process.env.FIREBASE_CLIENT_EMAIL &&
+    process.env.FIREBASE_PRIVATE_KEY
+  );
+}
 
 export function getFirebaseAdminApp(): App {
   if (firebaseApp) return firebaseApp;
@@ -58,11 +68,20 @@ export function getFirebaseAuth(): Auth {
   return firebaseAuth;
 }
 
+export function getFirebaseMessaging(): Messaging {
+  if (firebaseMessaging) return firebaseMessaging;
+  const app = getFirebaseAdminApp();
+  firebaseMessaging = getMessaging(app);
+  return firebaseMessaging;
+}
+
 // Backwards compatibility helper
 export function getFirebaseAdmin() {
   const auth = getFirebaseAuth();
+  const messaging = getFirebaseMessaging();
   return {
     auth: () => auth,
+    messaging: () => messaging,
   };
 }
 

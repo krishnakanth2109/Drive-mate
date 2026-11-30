@@ -87,6 +87,7 @@ export type ExtendedPrismaClient = PrismaClient & {
   settlementBatch: any;
   settlementItem: any;
   idempotencyRecord: any;
+  deviceToken: any;
   [key: string]: any;
 };
 
