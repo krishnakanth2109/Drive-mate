@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
+import { AnimatedPressable, AnimatedScreen, FloatingView, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function OutstationOptInScreen({ navigation }: any) {
   const [agreed, setAgreed] = useState(false);
@@ -25,49 +26,57 @@ export default function OutstationOptInScreen({ navigation }: any) {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <Ionicons name="car" size={60} color="#3b5998" />
-        <Text style={styles.title}>Outstation Program</Text>
-        <Text style={styles.subtitle}>Review the requirements before opting in.</Text>
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Requirements</Text>
-        <View style={styles.bulletRow}>
-          <Ionicons name="checkmark-circle" size={20} color="#2ecc71" />
-          <Text style={styles.bulletText}>Vehicle must be less than 5 years old.</Text>
-        </View>
-        <View style={styles.bulletRow}>
-          <Ionicons name="checkmark-circle" size={20} color="#2ecc71" />
-          <Text style={styles.bulletText}>Valid interstate permit (if applicable).</Text>
-        </View>
-        <View style={styles.bulletRow}>
-          <Ionicons name="checkmark-circle" size={20} color="#2ecc71" />
-          <Text style={styles.bulletText}>Minimum driver rating of 4.5 ⭐</Text>
+    <AnimatedScreen style={{ flex: 1, backgroundColor: '#f8f8f8' }}>
+      <ScrollView style={styles.container}>
+        <View style={styles.header}>
+          <FloatingView distance={5} duration={2600}>
+            <Ionicons name="car" size={60} color="#3b5998" />
+          </FloatingView>
+          <Text style={styles.title}>Outstation Program</Text>
+          <Text style={styles.subtitle}>Review the requirements before opting in.</Text>
         </View>
 
-        <TouchableOpacity 
-          style={styles.checkboxRow} 
-          activeOpacity={0.8}
-          onPress={() => setAgreed(!agreed)}
-        >
-          <Ionicons 
-            name={agreed ? "checkbox" : "square-outline"} 
-            size={24} 
-            color={agreed ? "#f72585" : "#ccc"} 
-          />
-          <Text style={styles.checkboxText}>I confirm my vehicle meets all requirements and I agree to the terms.</Text>
-        </TouchableOpacity>
-      </View>
+        <StaggerItem index={0}>
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Requirements</Text>
+            <View style={styles.bulletRow}>
+              <Ionicons name="checkmark-circle" size={20} color="#2ecc71" />
+              <Text style={styles.bulletText}>Vehicle must be less than 5 years old.</Text>
+            </View>
+            <View style={styles.bulletRow}>
+              <Ionicons name="checkmark-circle" size={20} color="#2ecc71" />
+              <Text style={styles.bulletText}>Valid interstate permit (if applicable).</Text>
+            </View>
+            <View style={styles.bulletRow}>
+              <Ionicons name="checkmark-circle" size={20} color="#2ecc71" />
+              <Text style={styles.bulletText}>Minimum driver rating of 4.5 ⭐</Text>
+            </View>
 
-      <TouchableOpacity 
-        style={[styles.confirmBtn, !agreed && styles.confirmBtnDisabled]} 
-        onPress={handleConfirm}
-      >
-        <Text style={styles.confirmBtnText}>Confirm Opt-In</Text>
-      </TouchableOpacity>
-    </ScrollView>
+            <TouchableOpacity 
+              style={styles.checkboxRow} 
+              activeOpacity={0.8}
+              onPress={() => setAgreed(!agreed)}
+            >
+              <Ionicons 
+                name={agreed ? "checkbox" : "square-outline"} 
+                size={24} 
+                color={agreed ? "#f72585" : "#ccc"} 
+              />
+              <Text style={styles.checkboxText}>I confirm my vehicle meets all requirements and I agree to the terms.</Text>
+            </TouchableOpacity>
+          </View>
+        </StaggerItem>
+
+        <StaggerItem index={1}>
+          <AnimatedPressable 
+            style={[styles.confirmBtn, !agreed && styles.confirmBtnDisabled]} 
+            onPress={handleConfirm}
+          >
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.confirmBtnText}>Confirm Opt-In</Text>}
+          </AnimatedPressable>
+        </StaggerItem>
+      </ScrollView>
+    </AnimatedScreen>
   );
 }
 

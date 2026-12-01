@@ -3,6 +3,12 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Act
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { Ride } from '../../services/types';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+  StaggerItem,
+} from '../../components/animations/MotionPrimitives';
 
 export default function RidesScreen({ navigation }: any) {
   const [rides, setRides] = useState<Ride[]>([]);
@@ -25,7 +31,7 @@ export default function RidesScreen({ navigation }: any) {
     fetchRides();
   }, [fetchRides]);
 
-  const renderItem = ({ item }: { item: any }) => {
+  const renderItem = ({ item, index }: { item: any; index: number }) => {
     const isCompleted = item.status === 'completed';
     const dateFormatted = item.createdAt
       ? new Date(item.createdAt).toLocaleString('en-IN', {
@@ -37,7 +43,8 @@ export default function RidesScreen({ navigation }: any) {
       : 'Today';
 
     return (
-      <TouchableOpacity
+      <StaggerItem index={index} delayStep={45}>
+      <AnimatedPressable
         style={styles.card}
         activeOpacity={0.8}
         onPress={() => navigation?.navigate('OrderDetails', { rideId: item._id, ride: item })}
@@ -63,12 +70,13 @@ export default function RidesScreen({ navigation }: any) {
           <Text style={styles.earningsLabel}>Trip Earnings</Text>
           <Text style={styles.earningsValue}>₹{item.fare || 0}</Text>
         </View>
-      </TouchableOpacity>
+      </AnimatedPressable>
+      </StaggerItem>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <Text style={styles.headerTitle}>My Rides</Text>
       {loading ? (
         <ActivityIndicator size="large" color="#f72585" style={{ marginTop: 40 }} />
@@ -87,14 +95,16 @@ export default function RidesScreen({ navigation }: any) {
           }
           ListEmptyComponent={
             <View style={{ alignItems: 'center', marginTop: 60 }}>
-              <Ionicons name="bicycle-outline" size={60} color="#bbb" />
+              <FloatingView distance={5}>
+                <Ionicons name="bicycle-outline" size={60} color="#bbb" />
+              </FloatingView>
               <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#555', marginTop: 12 }}>No rides found</Text>
               <Text style={{ fontSize: 14, color: '#888', marginTop: 4 }}>Turn duty ON from Home tab to receive rides</Text>
             </View>
           }
         />
       )}
-    </View>
+    </AnimatedScreen>
   );
 }
 

@@ -83,9 +83,9 @@ export default function SplashScreen({ navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
-      {/* Futuristic Background Ambient Glows */}
+      {/* Warm Ambient Orange & White Glows */}
       <View style={styles.glowTop} />
       <View style={styles.glowBottom} />
 
@@ -111,7 +111,7 @@ export default function SplashScreen({ navigation }: any) {
 
         {/* Center Glowing Logo Badge */}
         <View style={styles.logoBadge}>
-          <Ionicons name="car-sport" size={54} color="#ffffff" />
+          <Ionicons name="car-sport" size={54} color="#FFFFFF" />
           <View style={styles.sparkleDot} />
         </View>
 
@@ -120,7 +120,7 @@ export default function SplashScreen({ navigation }: any) {
         <Text style={styles.tagline}>YOUR RIDE • YOUR WAY</Text>
 
         <View style={styles.pillBadge}>
-          <Ionicons name="shield-checkmark" size={13} color="#06d6a0" />
+          <Ionicons name="shield-checkmark" size={13} color="#F97316" />
           <Text style={styles.pillText}>Safe • Fast • Verified Rides</Text>
         </View>
       </Animated.View>
@@ -139,7 +139,7 @@ export default function SplashScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0b0b14',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     width: width * 0.9,
     height: width * 0.9,
     borderRadius: (width * 0.9) / 2,
-    backgroundColor: 'rgba(247, 37, 133, 0.15)',
+    backgroundColor: 'rgba(249, 115, 22, 0.12)',
   },
   glowBottom: {
     position: 'absolute',
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     width: width * 1.1,
     height: width * 1.1,
     borderRadius: (width * 1.1) / 2,
-    backgroundColor: 'rgba(114, 9, 183, 0.18)',
+    backgroundColor: 'rgba(251, 146, 60, 0.10)',
   },
   content: {
     alignItems: 'center',
@@ -169,27 +169,27 @@ const styles = StyleSheet.create({
   },
   pulseRing: {
     position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(247, 37, 133, 0.12)',
+    width: 144,
+    height: 144,
+    borderRadius: 72,
+    backgroundColor: 'rgba(249, 115, 22, 0.10)',
     borderWidth: 1.5,
-    borderColor: 'rgba(247, 37, 133, 0.35)',
+    borderColor: 'rgba(249, 115, 22, 0.35)',
   },
   logoBadge: {
     width: 96,
     height: 96,
     borderRadius: 30,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#f72585',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.6,
+    shadowOpacity: 0.35,
     shadowRadius: 20,
     elevation: 12,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderWidth: 2,
+    borderColor: '#FFEDD5',
     position: 'relative',
   },
   sparkleDot: {
@@ -199,19 +199,19 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#06d6a0',
+    backgroundColor: '#FFFFFF',
   },
   title: {
     fontSize: 40,
     fontWeight: '900',
-    color: '#ffffff',
-    letterSpacing: 2,
+    color: '#1C1917',
+    letterSpacing: 1.5,
     marginTop: 24,
   },
   tagline: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#f72585',
+    color: '#EA580C',
     letterSpacing: 3,
     marginTop: 6,
     textTransform: 'uppercase',
@@ -220,19 +220,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: '#FFF7ED',
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
     marginTop: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: '#FED7AA',
   },
   pillText: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: '#9A3412',
     fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.5,
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   footer: {
     position: 'absolute',
@@ -243,20 +243,20 @@ const styles = StyleSheet.create({
   progressBarTrack: {
     width: '100%',
     height: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: '#FFEDD5',
     borderRadius: 2,
     overflow: 'hidden',
     marginBottom: 10,
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     borderRadius: 2,
   },
   footerText: {
-    color: 'rgba(255, 255, 255, 0.45)',
+    color: '#78716C',
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: '600',
     letterSpacing: 0.4,
   },
 });

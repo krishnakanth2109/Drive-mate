@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert,
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { SupportTicket } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 const CATEGORIES = [
   { id: 'fare_issue', label: 'Fare Issue' },
@@ -69,76 +70,84 @@ export default function RaiseTicketScreen({ navigation, route }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Support Ticket</Text>
-        <View style={{ width: 24 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.sectionTitle}>Select Issue Type</Text>
-        <View style={styles.categoryGrid}>
-          {CATEGORIES.map(cat => (
-            <TouchableOpacity
-              key={cat.id}
-              style={[styles.categoryBtn, selectedType === cat.id && styles.categoryBtnActive]}
-              onPress={() => setSelectedType(cat.id)}
-            >
-              <Text style={[styles.categoryText, selectedType === cat.id && styles.categoryTextActive]}>
-                {cat.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation?.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
+          </AnimatedPressable>
+          <Text style={styles.headerTitle}>Support Ticket</Text>
+          <View style={{ width: 24 }} />
         </View>
 
-        {rideId ? (
-          <View style={styles.rideBadge}>
-            <Ionicons name="car-outline" size={16} color="#f72585" />
-            <Text style={styles.rideBadgeText}>Linked to Ride #{rideId.slice(-6).toUpperCase()}</Text>
-          </View>
-        ) : null}
-
-        <Text style={styles.sectionTitle}>Describe the Problem</Text>
-        <TextInput
-          style={styles.textArea}
-          placeholder="Please explain what happened. Include dates, locations or amounts if applicable..."
-          placeholderTextColor="#999"
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={5}
-        />
-
-        <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} disabled={submitting}>
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.submitBtnText}>Submit Support Request</Text>
-          )}
-        </TouchableOpacity>
-
-        {pastTickets.length > 0 && (
-          <View style={styles.historySection}>
-            <Text style={styles.sectionTitle}>Your Previous Tickets</Text>
-            {pastTickets.map(t => (
-              <View key={t._id} style={styles.ticketCard}>
-                <View style={styles.ticketHeader}>
-                  <Text style={styles.ticketType}>{t.type.replace('_', ' ').toUpperCase()}</Text>
-                  <Text style={[styles.ticketStatus, { color: getStatusColor(t.status) }]}>
-                    {t.status.toUpperCase()}
+        <ScrollView contentContainerStyle={styles.content}>
+          <StaggerItem index={0}>
+            <Text style={styles.sectionTitle}>Select Issue Type</Text>
+            <View style={styles.categoryGrid}>
+              {CATEGORIES.map(cat => (
+                <AnimatedPressable
+                  key={cat.id}
+                  style={[styles.categoryBtn, selectedType === cat.id && styles.categoryBtnActive]}
+                  onPress={() => setSelectedType(cat.id)}
+                >
+                  <Text style={[styles.categoryText, selectedType === cat.id && styles.categoryTextActive]}>
+                    {cat.label}
                   </Text>
-                </View>
-                <Text style={styles.ticketDesc}>{t.description}</Text>
-                <Text style={styles.ticketDate}>
-                  {t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'Recent'}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
+                </AnimatedPressable>
+              ))}
+            </View>
+          </StaggerItem>
+
+          {rideId ? (
+            <View style={styles.rideBadge}>
+              <Ionicons name="car-outline" size={16} color="#f72585" />
+              <Text style={styles.rideBadgeText}>Linked to Ride #{rideId.slice(-6).toUpperCase()}</Text>
+            </View>
+          ) : null}
+
+          <StaggerItem index={1}>
+            <Text style={styles.sectionTitle}>Describe the Problem</Text>
+            <TextInput
+              style={styles.textArea}
+              placeholder="Please explain what happened. Include dates, locations or amounts if applicable..."
+              placeholderTextColor="#999"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              numberOfLines={5}
+            />
+
+            <AnimatedPressable style={styles.submitBtn} onPress={handleSubmit} disabled={submitting}>
+              {submitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.submitBtnText}>Submit Support Request</Text>
+              )}
+            </AnimatedPressable>
+          </StaggerItem>
+
+          {pastTickets.length > 0 && (
+            <View style={styles.historySection}>
+              <Text style={styles.sectionTitle}>Your Previous Tickets</Text>
+              {pastTickets.map((t, index) => (
+                <StaggerItem key={t._id} index={index + 2}>
+                  <View style={styles.ticketCard}>
+                    <View style={styles.ticketHeader}>
+                      <Text style={styles.ticketType}>{t.type.replace('_', ' ').toUpperCase()}</Text>
+                      <Text style={[styles.ticketStatus, { color: getStatusColor(t.status) }]}>
+                        {t.status.toUpperCase()}
+                      </Text>
+                    </View>
+                    <Text style={styles.ticketDesc}>{t.description}</Text>
+                    <Text style={styles.ticketDate}>
+                      {t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'Recent'}
+                    </Text>
+                  </View>
+                </StaggerItem>
+              ))}
+            </View>
+          )}
+        </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

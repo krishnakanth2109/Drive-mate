@@ -8,6 +8,7 @@ import RiderWebMapView from '../../components/RiderWebMapView';
 import DriverInRideSupportModal from '../../components/DriverInRideSupportModal';
 import GeofenceArrivalCard from '../../components/GeofenceArrivalCard';
 import { evaluateDriverGeofence } from '../../utils/geofence';
+import { AnimatedPressable, PulseBadge, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 // Decode encoded polyline helper
 const decodePolyline = (t: string): { latitude: number; longitude: number }[] => {
@@ -209,7 +210,7 @@ export default function ActiveOrderScreen({ navigation }: any) {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.bottomSheet}>
+      <StaggerItem index={0} style={styles.bottomSheet}>
         <View style={styles.dragHandle} />
 
         {/* Ride ID & Support Bar */}
@@ -218,15 +219,14 @@ export default function ActiveOrderScreen({ navigation }: any) {
             <Ionicons name="receipt-outline" size={13} color="#f72585" />
             <Text style={styles.idBadgeText}>#{displayRideId}</Text>
           </View>
-          <TouchableOpacity
+          <AnimatedPressable
             style={styles.supportHeaderBtn}
             onPress={() => setSupportVisible(true)}
-            activeOpacity={0.8}
             accessibilityLabel="Open in-ride support"
           >
             <Ionicons name="headset-outline" size={14} color="#00f2fe" />
             <Text style={styles.supportHeaderBtnText}>Help & Support</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         <Text style={styles.statusTitle}>
@@ -258,12 +258,12 @@ export default function ActiveOrderScreen({ navigation }: any) {
             </View>
           </View>
           <View style={styles.actionButtons}>
-            <TouchableOpacity style={styles.iconBtn} onPress={handleChat}>
+            <AnimatedPressable style={styles.iconBtn} onPress={handleChat}>
               <Ionicons name="chatbubble" size={20} color="#f72585" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconBtn} onPress={handleCall}>
+            </AnimatedPressable>
+            <AnimatedPressable style={styles.iconBtn} onPress={handleCall}>
               <Ionicons name="call" size={20} color="#2ecc71" />
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         </View>
 
@@ -288,12 +288,12 @@ export default function ActiveOrderScreen({ navigation }: any) {
             variant="dark"
           />
         ) : rideData?.status === 'arrived' ? (
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.primaryBtn, { backgroundColor: '#2ecc71' }]}
             onPress={() => navigation.navigate('MainTabs')}
           >
             <Text style={styles.primaryBtnText}>Enter Customer OTP</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         ) : rideData?.status === 'ongoing' ? (
           <GeofenceArrivalCard
             mode="drop"
@@ -304,7 +304,7 @@ export default function ActiveOrderScreen({ navigation }: any) {
             variant="dark"
           />
         ) : rideData?.status === 'drop_arrived' ? (
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.primaryBtn, { backgroundColor: '#10b981' }]}
             onPress={handleCompleteTrip}
             disabled={completing}
@@ -314,16 +314,16 @@ export default function ActiveOrderScreen({ navigation }: any) {
             ) : (
               <Text style={styles.primaryBtnText}>Complete Trip • ₹{rideData?.fare || 0}</Text>
             )}
-          </TouchableOpacity>
+          </AnimatedPressable>
         ) : (
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.primaryBtn, { backgroundColor: '#4CAF50' }]}
             onPress={() => navigation.navigate('DropNavigation')}
           >
             <Text style={styles.primaryBtnText}>View Drop Navigation</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         )}
-      </View>
+      </StaggerItem>
 
       <DriverInRideSupportModal
         visible={supportVisible}

@@ -18,6 +18,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCustomer } from '../../../context/CustomerContext';
 import { profileService } from '../services/profileService';
 import { resolveAssetUrl } from '../../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 export default function MyAccountScreen({ navigation }: any) {
   const { logout, currentUser, setCurrentUser } = useCustomer();
@@ -98,6 +103,7 @@ export default function MyAccountScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={[styles.safeArea, isDark && styles.safeAreaDark]}>
+      <AnimatedScreen style={{ flex: 1 }}>
       <ScrollView
         style={[styles.container, isDark && styles.containerDark]}
         contentContainerStyle={styles.scrollContent}
@@ -108,13 +114,14 @@ export default function MyAccountScreen({ navigation }: any) {
               setRefreshing(true);
               loadProfile();
             }}
-            colors={['#f72585']}
+            colors={['#F97316']}
           />
         }
       >
         <Text style={[styles.headerTitle, isDark && styles.headerTitleDark]}>Profile</Text>
 
-        <TouchableOpacity
+        <StaggerItem index={0}>
+        <AnimatedPressable
           style={[styles.profileCard, isDark && styles.profileCardDark]}
           onPress={() => navigation.navigate('EditProfile')}
         >
@@ -128,7 +135,7 @@ export default function MyAccountScreen({ navigation }: any) {
                     onError={() => setAvatarLoadFailed(true)}
                   />
                 ) : (
-                  <Text style={{ fontSize: 20, fontWeight: '800', color: '#f72585' }}>{displayInitial}</Text>
+                  <Text style={{ fontSize: 20, fontWeight: '800', color: '#F97316' }}>{displayInitial}</Text>
                 )}
               </View>
               <View style={styles.avatarEditBadge}>
@@ -138,22 +145,24 @@ export default function MyAccountScreen({ navigation }: any) {
             <View style={styles.profileInfo}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text style={[styles.profileName, isDark && styles.textDark]}>{displayName}</Text>
-                {userData?.isEmailVerified ? <Ionicons name="checkmark-circle" size={16} color="#06d6a0" /> : null}
+                {userData?.isEmailVerified ? <Ionicons name="checkmark-circle" size={16} color="#16A34A" /> : null}
               </View>
               <Text style={styles.profilePhone}>{loading ? 'Loading profile...' : displayPhone}</Text>
-              <Text style={{ fontSize: 11, color: '#f72585', fontWeight: '700', marginTop: 2 }}>
+              <Text style={{ fontSize: 11, color: '#EA580C', fontWeight: '700', marginTop: 2 }}>
                 {balances?.powerPass?.isActive ? `${balances.powerPass.planName} • ` : ''}
                 Wallet: ₹{Number(balances?.walletBalance ?? userData?.walletBalance ?? 0).toFixed(0)}
               </Text>
             </View>
           </View>
           {loading ? (
-            <ActivityIndicator size="small" color="#f72585" />
+            <ActivityIndicator size="small" color="#F97316" />
           ) : (
             <Ionicons name="chevron-forward" size={20} color={isDark ? '#fff' : '#333'} />
           )}
-        </TouchableOpacity>
+        </AnimatedPressable>
+        </StaggerItem>
 
+        <StaggerItem index={1}>
         <View style={[styles.themeCard, isDark && styles.themeCardDark]}>
           <Text style={[styles.themeTitle, isDark && styles.textDark]}>App Theme</Text>
           <View style={styles.themeOptions}>
@@ -174,11 +183,12 @@ export default function MyAccountScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
         </View>
+        </StaggerItem>
 
         <View style={styles.menuContainer}>
           {menuItems.map((item, index) => (
+            <StaggerItem key={item.id} index={index + 2} delayStep={35}>
             <TouchableOpacity
-              key={item.id}
               style={[
                 styles.menuItem,
                 isDark && styles.menuItemDark,
@@ -208,19 +218,21 @@ export default function MyAccountScreen({ navigation }: any) {
             >
               <View style={styles.menuItemLeft}>
                 <View style={styles.iconContainer}>
-                  <Ionicons name={item.icon as any} size={22} color="#3b5998" />
+                  <Ionicons name={item.icon as any} size={22} color="#F97316" />
                 </View>
                 <Text style={[styles.menuItemText, isDark && styles.textDark]}>{item.title}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={isDark ? '#666' : '#999'} />
             </TouchableOpacity>
+            </StaggerItem>
           ))}
         </View>
 
-        <TouchableOpacity style={[styles.logoutBtn, isDark && styles.logoutBtnDark]} onPress={handleLogout}>
+        <AnimatedPressable style={[styles.logoutBtn, isDark && styles.logoutBtnDark]} onPress={handleLogout}>
           <Text style={styles.logoutText}>Log Out</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -301,9 +313,11 @@ const styles = StyleSheet.create({
   },
   themeOptions: {
     flexDirection: 'row',
-    backgroundColor: '#f0f4f8',
+    backgroundColor: '#FFF7ED',
     borderRadius: 8,
     padding: 4,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
   },
   themeOptionsDark: {
     backgroundColor: '#000',
@@ -317,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   themeBtnActive: {
-    backgroundColor: '#3b5998',
+    backgroundColor: '#F97316',
   },
   themeBtnActiveDark: {
     backgroundColor: '#2c2c2e',
@@ -343,12 +357,12 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#f0f4f8',
+    backgroundColor: '#FFF7ED',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: '#3b5998',
+    borderColor: '#F97316',
   },
   avatarImage: {
     width: '100%',
@@ -361,7 +375,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     borderWidth: 2,
     borderColor: '#fff',
     justifyContent: 'center',
@@ -426,7 +440,7 @@ const styles = StyleSheet.create({
     borderColor: '#333',
   },
   logoutText: {
-    color: '#f72585',
+    color: '#EA580C',
     fontWeight: '700',
     fontSize: 16,
   },

@@ -60,6 +60,7 @@ import GoToAreaScreen from './src/screens/MainDashboard/GoToAreaScreen';
 
 import { RiderProvider } from './src/context/RiderContext';
 import { ToastProvider } from './src/context/ToastContext';
+import { smoothStackScreenOptions } from './src/components/animations/MotionPrimitives';
 
 const Stack = createStackNavigator();
 
@@ -69,7 +70,7 @@ export default function App() {
       <RiderProvider>
         <NavigationContainer>
           <StatusBar style="dark" />
-          <Stack.Navigator initialRouteName="Splash">
+          <Stack.Navigator initialRouteName="Splash" screenOptions={smoothStackScreenOptions}>
           {/* Auth Screens */}
           <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false }} />
           <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} />

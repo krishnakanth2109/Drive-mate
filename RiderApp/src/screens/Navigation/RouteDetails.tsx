@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRider } from '../../context/RiderContext';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function RouteDetailsScreen({ navigation }: any) {
   const { activeRide } = useRider();
@@ -13,98 +14,110 @@ export default function RouteDetailsScreen({ navigation }: any) {
   const fare = activeRide?.fare || 0;
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <AnimatedPressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
+        </AnimatedPressable>
         <Text style={styles.headerTitle}>Route & Directions</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Route Summary Card */}
-        <View style={styles.summaryCard}>
-          <View style={styles.metricItem}>
-            <Text style={styles.metricLabel}>Distance</Text>
-            <Text style={styles.metricValue}>{distance} km</Text>
+        <StaggerItem index={0}>
+          <View style={styles.summaryCard}>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricLabel}>Distance</Text>
+              <Text style={styles.metricValue}>{distance} km</Text>
+            </View>
+            <View style={styles.metricDivider} />
+            <View style={styles.metricItem}>
+              <Text style={styles.metricLabel}>Est. Time</Text>
+              <Text style={styles.metricValue}>{Math.ceil(duration)} min</Text>
+            </View>
+            <View style={styles.metricDivider} />
+            <View style={styles.metricItem}>
+              <Text style={styles.metricLabel}>Trip Fare</Text>
+              <Text style={styles.metricFare}>₹{fare}</Text>
+            </View>
           </View>
-          <View style={styles.metricDivider} />
-          <View style={styles.metricItem}>
-            <Text style={styles.metricLabel}>Est. Time</Text>
-            <Text style={styles.metricValue}>{Math.ceil(duration)} min</Text>
-          </View>
-          <View style={styles.metricDivider} />
-          <View style={styles.metricItem}>
-            <Text style={styles.metricLabel}>Trip Fare</Text>
-            <Text style={styles.metricFare}>₹{fare}</Text>
-          </View>
-        </View>
+        </StaggerItem>
 
         {/* Origin / Destination Details */}
-        <View style={styles.locationsCard}>
-          <View style={styles.locationRow}>
-            <View style={[styles.dot, styles.pickupDot]} />
-            <View style={styles.locationTextWrap}>
-              <Text style={styles.locationLabel}>PICKUP LOCATION</Text>
-              <Text style={styles.locationAddress}>{pickupAddress}</Text>
+        <StaggerItem index={1}>
+          <View style={styles.locationsCard}>
+            <View style={styles.locationRow}>
+              <View style={[styles.dot, styles.pickupDot]} />
+              <View style={styles.locationTextWrap}>
+                <Text style={styles.locationLabel}>PICKUP LOCATION</Text>
+                <Text style={styles.locationAddress}>{pickupAddress}</Text>
+              </View>
+            </View>
+            <View style={styles.routeLine} />
+            <View style={styles.locationRow}>
+              <View style={[styles.dot, styles.dropDot]} />
+              <View style={styles.locationTextWrap}>
+                <Text style={styles.locationLabel}>DROP DESTINATION</Text>
+                <Text style={styles.locationAddress}>{dropAddress}</Text>
+              </View>
             </View>
           </View>
-          <View style={styles.routeLine} />
-          <View style={styles.locationRow}>
-            <View style={[styles.dot, styles.dropDot]} />
-            <View style={styles.locationTextWrap}>
-              <Text style={styles.locationLabel}>DROP DESTINATION</Text>
-              <Text style={styles.locationAddress}>{dropAddress}</Text>
-            </View>
-          </View>
-        </View>
+        </StaggerItem>
 
         {/* Turn-by-Turn Waypoints */}
         <Text style={styles.sectionTitle}>Turn-by-Turn Waypoints</Text>
 
-        <View style={styles.step}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="locate" size={20} color="#2196F3" />
+        <StaggerItem index={2}>
+          <View style={styles.step}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="locate" size={20} color="#2196F3" />
+            </View>
+            <View style={styles.stepTextContainer}>
+              <Text style={styles.stepText}>Start at pickup point</Text>
+              <Text style={styles.stepDist}>{pickupAddress}</Text>
+            </View>
           </View>
-          <View style={styles.stepTextContainer}>
-            <Text style={styles.stepText}>Start at pickup point</Text>
-            <Text style={styles.stepDist}>{pickupAddress}</Text>
-          </View>
-        </View>
+        </StaggerItem>
 
-        <View style={styles.step}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="arrow-up" size={20} color="#06d6a0" />
+        <StaggerItem index={3}>
+          <View style={styles.step}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="arrow-up" size={20} color="#06d6a0" />
+            </View>
+            <View style={styles.stepTextContainer}>
+              <Text style={styles.stepText}>Follow the primary arterial road</Text>
+              <Text style={styles.stepDist}>Main corridor towards destination</Text>
+            </View>
           </View>
-          <View style={styles.stepTextContainer}>
-            <Text style={styles.stepText}>Follow the primary arterial road</Text>
-            <Text style={styles.stepDist}>Main corridor towards destination</Text>
-          </View>
-        </View>
+        </StaggerItem>
 
-        <View style={styles.step}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="arrow-undo" size={20} color="#f72585" />
+        <StaggerItem index={4}>
+          <View style={styles.step}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="arrow-undo" size={20} color="#f72585" />
+            </View>
+            <View style={styles.stepTextContainer}>
+              <Text style={styles.stepText}>Take the connecting exit / flyover</Text>
+              <Text style={styles.stepDist}>Fastest route via traffic management</Text>
+            </View>
           </View>
-          <View style={styles.stepTextContainer}>
-            <Text style={styles.stepText}>Take the connecting exit / flyover</Text>
-            <Text style={styles.stepDist}>Fastest route via traffic management</Text>
-          </View>
-        </View>
+        </StaggerItem>
 
-        <View style={styles.step}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="flag" size={20} color="#4CAF50" />
+        <StaggerItem index={5}>
+          <View style={styles.step}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="flag" size={20} color="#4CAF50" />
+            </View>
+            <View style={styles.stepTextContainer}>
+              <Text style={styles.stepText}>Arrive at drop destination</Text>
+              <Text style={styles.stepDist}>{dropAddress}</Text>
+            </View>
           </View>
-          <View style={styles.stepTextContainer}>
-            <Text style={styles.stepText}>Arrive at drop destination</Text>
-            <Text style={styles.stepDist}>{dropAddress}</Text>
-          </View>
-        </View>
+        </StaggerItem>
 
         {activeRide && (
-          <TouchableOpacity
+          <AnimatedPressable
             style={styles.navActionBtn}
             onPress={() => {
               if (activeRide.status === 'ongoing') {
@@ -116,10 +129,10 @@ export default function RouteDetailsScreen({ navigation }: any) {
           >
             <Ionicons name="navigate" size={20} color="#fff" />
             <Text style={styles.navActionText}>Launch Live Navigation</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         )}
       </ScrollView>
-    </View>
+    </AnimatedScreen>
   );
 }
 

@@ -131,7 +131,7 @@ export default function PlaceAutocompleteInput({
 
         {/* Loading spinner */}
         {(isLoading || isResolving) && (
-          <ActivityIndicator size="small" color="#f72585" style={styles.actionIcon} />
+          <ActivityIndicator size="small" color="#F97316" style={styles.actionIcon} />
         )}
 
         {/* Clear button */}
@@ -160,7 +160,7 @@ export default function PlaceAutocompleteInput({
                   onPress={() => handleSelectSuggestion(item)}
                 >
                   <View style={styles.iconCircle}>
-                    <Ionicons name="location-sharp" size={16} color="#f72585" />
+                    <Ionicons name="location-sharp" size={16} color="#F97316" />
                   </View>
                   <View style={styles.textContainer}>
                     <Text style={styles.mainText} numberOfLines={1}>
@@ -197,19 +197,19 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#FFFDF9',
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#e9ecef',
+    borderColor: '#FED7AA',
     paddingHorizontal: 12,
     height: 50,
   },
   inputRowFocused: {
-    borderColor: '#f72585',
-    backgroundColor: '#fff',
+    borderColor: '#F97316',
+    backgroundColor: '#FFFFFF',
     ...Platform.select({
       ios: {
-        shadowColor: '#f72585',
+        shadowColor: '#F97316',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.15,
         shadowRadius: 6,
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(247, 37, 133, 0.08)',
+    backgroundColor: '#FFF7ED',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,

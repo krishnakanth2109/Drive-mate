@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
+import { isRunningInExpoGo } from 'expo';
+import type * as NotificationsType from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { api } from '../../../services/api';
@@ -22,6 +23,64 @@ const ACTIVE_RIDE_STATUSES = new Set([
 const seenNotificationKeys = new Set<string>();
 const handledTapKeys = new Set<string>();
 
+let cachedNotificationsModule: typeof NotificationsType | null = null;
+let handlerConfigured = false;
+let loggedExpoGoNotice = false;
+
+export function isRemotePushSupportedRuntime(): boolean {
+  if (Platform.OS === 'web') return false;
+  // Remote push notifications (FCM) were removed from Expo Go Android in SDK 53+;
+  // avoid importing expo-notifications at runtime inside Expo Go to prevent fatal errors/warnings.
+  if (isRunningInExpoGo()) return false;
+  return true;
+}
+
+export function getNotificationsModule(): typeof NotificationsType | null {
+  if (!isRemotePushSupportedRuntime()) {
+    if (!loggedExpoGoNotice && __DEV__) {
+      loggedExpoGoNotice = true;
+      console.info(
+        '[PushNotifications] Running in Expo Go; native FCM requires a development build. Live Socket.IO notifications remain active.'
+      );
+    }
+    return null;
+  }
+
+  if (cachedNotificationsModule) {
+    return cachedNotificationsModule;
+  }
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('expo-notifications') as typeof NotificationsType;
+    cachedNotificationsModule = mod;
+
+    if (!handlerConfigured && mod?.setNotificationHandler) {
+      handlerConfigured = true;
+      mod.setNotificationHandler({
+        handleNotification: async (notification) => {
+          const data = (notification?.request?.content?.data || {}) as Record<string, any>;
+          const dedupKey = String(
+            data?.notificationId || notification?.request?.identifier || ''
+          );
+          const alreadyHandled = dedupKey ? seenNotificationKeys.has(`fg:${dedupKey}`) : false;
+          return {
+            shouldShowBanner: !alreadyHandled,
+            shouldShowList: !alreadyHandled,
+            shouldPlaySound: !alreadyHandled,
+            shouldSetBadge: true,
+          };
+        },
+      });
+    }
+
+    return cachedNotificationsModule;
+  } catch (err: any) {
+    console.warn('[PushNotifications] Unable to load native notifications module:', err?.message || err);
+    return null;
+  }
+}
+
 function addBoundedKey(set: Set<string>, key: string, maxSize = 200): boolean {
   if (!key) return false;
   if (set.has(key)) return true; // already seen
@@ -33,23 +92,6 @@ function addBoundedKey(set: Set<string>, key: string, maxSize = 200): boolean {
   return false;
 }
 
-// Configure default foreground behavior across all DriveMate notifications
-Notifications.setNotificationHandler({
-  handleNotification: async (notification) => {
-    const data = (notification?.request?.content?.data || {}) as Record<string, any>;
-    const dedupKey = String(
-      data?.notificationId || notification?.request?.identifier || ''
-    );
-    const alreadyHandled = dedupKey ? seenNotificationKeys.has(`fg:${dedupKey}`) : false;
-    return {
-      shouldShowBanner: !alreadyHandled,
-      shouldShowList: !alreadyHandled,
-      shouldPlaySound: !alreadyHandled,
-      shouldSetBadge: true,
-    };
-  },
-});
-
 export function markPushNotificationSeen(notificationId?: string | null): boolean {
   if (!notificationId) return false;
   return addBoundedKey(seenNotificationKeys, `fg:${notificationId}`);
@@ -57,13 +99,15 @@ export function markPushNotificationSeen(notificationId?: string | null): boolea
 
 export async function configureAndroidNotificationChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
+  const Notifications = getNotificationsModule();
+  if (!Notifications) return;
 
   await Notifications.setNotificationChannelAsync('drivemate_rides', {
     name: 'Ride Updates',
     description: 'Real-time notifications for driver assignment, arrival, ride start, and completion',
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 150, 250],
-    lightColor: '#f72585',
+    lightColor: '#F97316',
     sound: 'default',
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
@@ -73,7 +117,7 @@ export async function configureAndroidNotificationChannels(): Promise<void> {
     description: 'Payments, wallet top-ups, refunds, and account alerts',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 200],
-    lightColor: '#4361ee',
+    lightColor: '#EA580C',
     sound: 'default',
   });
 }
@@ -89,8 +133,12 @@ async function getOrCreateStableDeviceId(): Promise<string> {
 }
 
 export async function requestPushPermissions(): Promise<{ granted: boolean; status: string }> {
-  if (Platform.OS === 'web') {
-    return { granted: false, status: 'unsupported_web' };
+  const Notifications = getNotificationsModule();
+  if (!Notifications) {
+    return {
+      granted: false,
+      status: Platform.OS === 'web' ? 'unsupported_web' : 'expo_go_unsupported',
+    };
   }
 
   await configureAndroidNotificationChannels().catch(() => null);
@@ -123,7 +171,8 @@ export async function obtainFcmOrDeviceToken(): Promise<{
   deviceName: string;
   appVersion: string;
 } | null> {
-  if (Platform.OS === 'web') return null;
+  const Notifications = getNotificationsModule();
+  if (!Notifications) return null;
 
   const deviceId = await getOrCreateStableDeviceId();
   const deviceName = Device.modelName || Device.deviceName || `${Platform.OS} Device`;
@@ -154,18 +203,21 @@ export async function obtainFcmOrDeviceToken(): Promise<{
       };
     }
   } catch (err: any) {
-    // In Expo Go without custom dev client or missing google-services.json, native FCM token cannot be minted
-    const envName = Constants.executionEnvironment;
     console.warn(
-      `[PushNotifications] Could not retrieve native FCM device token (env=${envName}): ${err?.message || err}`
+      `[PushNotifications] Could not retrieve native FCM device token: ${err?.message || err}`
     );
   }
 
   return null;
 }
 
-export async function registerForCustomerPushNotifications(options: { promptPermission?: boolean } = {}): Promise<string | null> {
+export async function registerForCustomerPushNotifications(
+  options: { promptPermission?: boolean } = {}
+): Promise<string | null> {
   try {
+    const Notifications = getNotificationsModule();
+    if (!Notifications) return null;
+
     const authToken = await AsyncStorage.getItem('token');
     if (!authToken) return null;
 
@@ -300,7 +352,7 @@ export async function handleNotificationNavigation(data: Record<string, any>): P
 }
 
 export async function handleNotificationResponse(
-  response: Notifications.NotificationResponse | null | undefined
+  response: NotificationsType.NotificationResponse | null | undefined
 ): Promise<void> {
   if (!response) return;
   const reqId = response.notification?.request?.identifier || '';

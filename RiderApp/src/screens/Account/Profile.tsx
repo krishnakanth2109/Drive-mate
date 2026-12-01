@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, Clipboard, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRider } from '../../context/RiderContext';
 import { riderService } from '../../services/riderService';
 import { RiderProfile } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, FloatingView, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function ProfileScreen({ navigation }: any) {
   const { logout } = useRider();
@@ -52,64 +53,96 @@ export default function ProfileScreen({ navigation }: any) {
   ];
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#f72585']} />}
-    >
-      <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Ionicons name="person" size={40} color="#fff" />
-        </View>
-        <Text style={styles.name}>{loading && !profile ? 'Loading...' : profile?.name || 'Driver Account'}</Text>
-        <Text style={styles.phone}>{profile?.phone || profile?.email || 'No phone on file'}</Text>
-        <View style={styles.ratingBadge}>
-          <Text style={styles.ratingText}>
-            {profile?.rating !== undefined ? `${Number(profile.rating).toFixed(1)} ⭐` : '— ⭐'}
-          </Text>
-        </View>
-      </View>
-
-      {error ? (
-        <View style={{ margin: 16, padding: 14, backgroundColor: '#fef2f2', borderRadius: 12, alignItems: 'center' }}>
-          <Text style={{ color: '#b91c1c', marginBottom: 8 }}>{error}</Text>
-          <TouchableOpacity onPress={fetchProfile}>
-            <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
-
-      <View style={styles.statsRow}>
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>Total Rides</Text>
-          <Text style={styles.statValue}>{profile?.totalRides ?? 0}</Text>
-        </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>Today's Earnings</Text>
-          <Text style={styles.statValue}>₹{profile?.todayEarnings ?? 0}</Text>
-        </View>
-      </View>
-
-      <View style={styles.menuList}>
-        {menuItems.map((item, index) => (
-          <TouchableOpacity 
-            key={index} 
-            style={styles.menuItem}
-            onPress={() => navigation.navigate(item.screen as any)}
-          >
-            <View style={styles.menuLeft}>
-              <Ionicons name={item.icon as any} size={24} color="#555" style={styles.menuIcon} />
-              <Text style={styles.menuText}>{item.title}</Text>
+    <AnimatedScreen style={{ flex: 1, backgroundColor: '#f8f8f8' }}>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#f72585']} />}
+      >
+        <View style={styles.header}>
+          <FloatingView distance={5} duration={2600}>
+            <View style={styles.avatar}>
+              <Ionicons name="person" size={40} color="#fff" />
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-        ))}
-      </View>
+          </FloatingView>
+          <Text style={styles.name}>{loading && !profile ? 'Loading...' : profile?.name || 'Driver Account'}</Text>
+          <Text style={styles.phone}>{profile?.phone || profile?.email || 'No phone on file'}</Text>
 
-      <TouchableOpacity style={styles.logoutBtn} onPress={() => logout(navigation)}>
-        <Text style={styles.logoutText}>Log Out</Text>
-      </TouchableOpacity>
-    </ScrollView>
+          {(() => {
+            const driverIdCode =
+              profile?.driverCode ||
+              (profile?._id || profile?.id
+                ? `DRV-${String(profile._id || profile.id).slice(-6).toUpperCase()}`
+                : null);
+            if (!driverIdCode) return null;
+            return (
+              <AnimatedPressable
+                style={styles.driverIdBadge}
+                onPress={() => {
+                  Clipboard.setString(driverIdCode);
+                  Alert.alert('Driver ID Copied', `Your Driver ID (${driverIdCode}) has been copied to clipboard.`);
+                }}
+              >
+                <Ionicons name="id-card-outline" size={14} color="#f72585" />
+                <Text style={styles.driverIdText}>DRIVER ID: {driverIdCode}</Text>
+                <Ionicons name="copy-outline" size={13} color="#94a3b8" />
+              </AnimatedPressable>
+            );
+          })()}
+
+          <View style={styles.ratingBadge}>
+            <Text style={styles.ratingText}>
+              {profile?.rating !== undefined ? `${Number(profile.rating).toFixed(1)} ⭐` : '— ⭐'}
+            </Text>
+          </View>
+        </View>
+
+        {error ? (
+          <View style={{ margin: 16, padding: 14, backgroundColor: '#fef2f2', borderRadius: 12, alignItems: 'center' }}>
+            <Text style={{ color: '#b91c1c', marginBottom: 8 }}>{error}</Text>
+            <TouchableOpacity onPress={fetchProfile}>
+              <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        <StaggerItem index={0}>
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statLabel}>Total Rides</Text>
+              <Text style={styles.statValue}>{profile?.totalRides ?? 0}</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statLabel}>Today's Earnings</Text>
+              <Text style={styles.statValue}>₹{profile?.todayEarnings ?? 0}</Text>
+            </View>
+          </View>
+        </StaggerItem>
+
+        <View style={styles.menuList}>
+          {menuItems.map((item, index) => (
+            <StaggerItem key={index} index={index + 1} delayStep={40}>
+              <AnimatedPressable 
+                style={styles.menuItem}
+                onPress={() => navigation.navigate(item.screen as any)}
+              >
+                <View style={styles.menuLeft}>
+                  <Ionicons name={item.icon as any} size={24} color="#555" style={styles.menuIcon} />
+                  <Text style={styles.menuText}>{item.title}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </AnimatedPressable>
+            </StaggerItem>
+          ))}
+        </View>
+
+        <StaggerItem index={6}>
+          <AnimatedPressable style={styles.logoutBtn} onPress={() => logout(navigation)}>
+            <Text style={styles.logoutText}>Log Out</Text>
+          </AnimatedPressable>
+        </StaggerItem>
+      </ScrollView>
+    </AnimatedScreen>
   );
 }
 
@@ -119,6 +152,24 @@ const styles = StyleSheet.create({
   avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#3b5998', justifyContent: 'center', alignItems: 'center', borderWidth: 3, borderColor: '#fff', marginBottom: 16 },
   name: { fontSize: 24, fontWeight: 'bold', color: '#fff' },
   phone: { fontSize: 16, color: '#a0a0b0', marginTop: 4 },
+  driverIdBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: 'rgba(247, 37, 133, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(247, 37, 133, 0.45)',
+  },
+  driverIdText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
   ratingBadge: { backgroundColor: '#f7bc00', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, marginTop: 12 },
   ratingText: { color: '#000', fontWeight: 'bold', fontSize: 14 },
   statsRow: { flexDirection: 'row', backgroundColor: '#fff', marginHorizontal: 20, borderRadius: 16, padding: 20, marginTop: -30, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, elevation: 5 },

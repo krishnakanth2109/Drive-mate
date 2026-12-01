@@ -12,7 +12,7 @@ export default function RideMap({ style }: RideMapProps) {
       <View style={styles.placeholderGrid} />
       <Ionicons name="map" size={100} color="#ddd" />
       <View style={styles.pinOverlay}>
-        <Ionicons name="location" size={40} color="#f72585" />
+        <Ionicons name="location" size={40} color="#F97316" />
       </View>
     </View>
   );

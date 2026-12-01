@@ -14,6 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { RiderIncentivesData } from '../../services/types';
 import { extractApiErrorMessage } from '../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../components/animations/MotionPrimitives';
 
 export default function IncentivesScreen() {
   const [data, setData] = useState<RiderIncentivesData | null>(null);
@@ -50,6 +55,7 @@ export default function IncentivesScreen() {
   const progressPercent = data?.progressPercentage ?? 0;
 
   return (
+    <AnimatedScreen style={{ flex: 1 }}>
     <ScrollView
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchIncentives(); }} colors={['#FFD700']} />}
@@ -67,16 +73,18 @@ export default function IncentivesScreen() {
         </View>
       ) : (
         <>
-          <TouchableOpacity activeOpacity={0.9} onPress={copyReferralCode} style={[styles.card, { backgroundColor: '#FFD700' }]}>
+          <StaggerItem index={0}>
+          <AnimatedPressable activeOpacity={0.9} onPress={copyReferralCode} style={[styles.card, { backgroundColor: '#FFD700' }]}>
             <Text style={styles.cardHeader}>Refer & Earn</Text>
             <Text style={styles.cardText}>Invite a fellow driver and earn rewards when they complete rides.</Text>
             <View style={styles.codeBox}>
               <Text style={styles.codeLabel}>{data?.referralCode ? 'Tap to Copy Your Code:' : 'Referral Code'}</Text>
               <Text style={styles.code}>{data?.referralCode || 'NOT ASSIGNED'}</Text>
             </View>
-          </TouchableOpacity>
+          </AnimatedPressable>
+          </StaggerItem>
 
-          <View style={styles.card}>
+          <StaggerItem index={1} style={styles.card}>
             <Text style={styles.cardHeader}>Loyalty Points</Text>
             <Text style={styles.points}>{data?.loyaltyPoints ?? 0} pts</Text>
             <Text style={styles.subText}>Earn points for completed trips</Text>
@@ -88,7 +96,7 @@ export default function IncentivesScreen() {
             <Text style={{ fontSize: 12, color: 'gray', marginTop: 5 }}>
               {data?.pointsNeeded ?? 500} more points needed for Gold Tier
             </Text>
-          </View>
+          </StaggerItem>
 
           <Text style={[styles.title, { fontSize: 20, marginTop: 10 }]}>Active Bonuses</Text>
           {(data?.incentives || []).length === 0 ? (
@@ -97,7 +105,7 @@ export default function IncentivesScreen() {
             </View>
           ) : (
             (data?.incentives || []).map((inc, index) => (
-              <View key={inc._id || index} style={styles.bonusCard}>
+              <StaggerItem key={inc._id || index} index={index + 2} delayStep={45} style={styles.bonusCard}>
                 <View style={styles.bonusTop}>
                   <Ionicons name="flame" size={24} color="#f72585" />
                   <Text style={styles.bonusTitle}>{inc.title}</Text>
@@ -114,12 +122,13 @@ export default function IncentivesScreen() {
                     />
                   </View>
                 ) : null}
-              </View>
+              </StaggerItem>
             ))
           )}
         </>
       )}
     </ScrollView>
+    </AnimatedScreen>
   );
 }
 

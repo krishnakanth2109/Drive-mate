@@ -16,29 +16,30 @@ import FAQScreen from '../../features/support/screens/FAQScreen';
 import SupportTicketScreen from '../../features/support/screens/SupportTicketScreen';
 import PaymentScreen from '../../features/payments/screens/PaymentScreen';
 import ChangePasswordScreen from '../../features/profile/screens/ChangePasswordScreen';
+import { liftFadeScreenOptions, smoothStackScreenOptions } from '../../components/animations/MotionPrimitives';
 
 const Stack = createStackNavigator();
 
 export default function MainNavigator() {
   return (
-    <Stack.Navigator initialRouteName="MainTabs" screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName="MainTabs" screenOptions={smoothStackScreenOptions}>
       <Stack.Screen name="MainTabs" component={MainTabsNavigator} />
       {/* Backward-compatibility alias for previous drawer references */}
       <Stack.Screen name="MainDrawer" component={MainTabsNavigator} />
-      <Stack.Screen name="LocationSearch" component={LocationSearchScreen} />
+      <Stack.Screen name="LocationSearch" component={LocationSearchScreen} options={liftFadeScreenOptions} />
       <Stack.Screen name="LiveTracking" component={LiveTrackingScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="Wallet" component={WalletScreen} />
-      <Stack.Screen name="Chat" component={ChatScreen} />
+      <Stack.Screen name="Chat" component={ChatScreen} options={liftFadeScreenOptions} />
       <Stack.Screen name="Help" component={HelpScreen} />
       <Stack.Screen name="FAQ" component={FAQScreen} />
-      <Stack.Screen name="SupportTicket" component={SupportTicketScreen} />
+      <Stack.Screen name="SupportTicket" component={SupportTicketScreen} options={liftFadeScreenOptions} />
       <Stack.Screen name="Notifications" component={NotificationScreen} />
       <Stack.Screen name="RideHistory" component={RideHistoryScreen} />
       <Stack.Screen name="RideHistoryDetails" component={RideHistoryDetailsScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
-      <Stack.Screen name="RateDriver" component={RateDriverScreen} />
+      <Stack.Screen name="RateDriver" component={RateDriverScreen} options={liftFadeScreenOptions} />
       <Stack.Screen name="Payment" component={PaymentScreen} />
     </Stack.Navigator>
   );

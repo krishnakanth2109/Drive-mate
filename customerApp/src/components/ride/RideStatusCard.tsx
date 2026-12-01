@@ -21,7 +21,7 @@ export default function RideStatusCard({ status, etaMinutes, message }: RideStat
       case 'searching':
         return { title: 'Finding your ride...', color: '#666', icon: 'search' };
       case 'arriving':
-        return { title: 'Driver approaching pickup', color: '#f72585', icon: 'car-sport' };
+        return { title: 'Driver approaching pickup', color: '#F97316', icon: 'car-sport' };
       case 'arrived':
         return { title: 'Driver has arrived', color: '#10b981', icon: 'checkmark-circle' };
       case 'on_trip':

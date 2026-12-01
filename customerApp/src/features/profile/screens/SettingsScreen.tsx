@@ -21,6 +21,10 @@ import {
   unregisterCustomerPushNotifications,
 } from '../../notifications/services/pushNotificationService';
 import { extractApiErrorMessage } from '../../../services/api';
+import {
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 export default function SettingsScreen() {
   const navigation = useNavigation<any>();
@@ -94,31 +98,33 @@ export default function SettingsScreen() {
         <View style={{ width: 32 }} />
       </View>
 
+      <AnimatedScreen style={{ flex: 1 }}>
       <ScrollView style={styles.container}>
-        <Text style={styles.sectionTitle}>App Settings</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={styles.rowLabel}>Push Notifications</Text>
-              <Text style={styles.rowSub}>Ride arrivals, trip status & wallet alerts</Text>
+        <StaggerItem index={0}>
+          <Text style={styles.sectionTitle}>App Settings</Text>
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={styles.rowLabel}>Push Notifications</Text>
+                <Text style={styles.rowSub}>Ride arrivals, trip status & wallet alerts</Text>
+              </View>
+              {updatingPush ? (
+                <ActivityIndicator size="small" color="#F97316" />
+              ) : (
+                <Switch
+                  value={notifications}
+                  onValueChange={handleTogglePush}
+                  trackColor={{ true: '#F97316', false: '#E5E7EB' }}
+                />
+              )}
             </View>
-            {updatingPush ? (
-              <ActivityIndicator size="small" color="#f72585" />
-            ) : (
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              <Text style={styles.rowLabel}>Dark Mode</Text>
               <Switch
-                value={notifications}
-                onValueChange={handleTogglePush}
-                trackColor={{ true: '#3b5998', false: '#ccc' }}
-              />
-            )}
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.row}>
-            <Text style={styles.rowLabel}>Dark Mode</Text>
-            <Switch
-              value={darkMode}
-              onValueChange={setDarkMode}
-              trackColor={{ true: '#3b5998', false: '#ccc' }}
+                value={darkMode}
+                onValueChange={setDarkMode}
+              trackColor={{ true: '#F97316', false: '#E5E7EB' }}
             />
           </View>
           <View style={styles.divider} />
@@ -133,41 +139,47 @@ export default function SettingsScreen() {
             </View>
           </TouchableOpacity>
         </View>
+        </StaggerItem>
 
-        <Text style={styles.sectionTitle}>Account & Security</Text>
-        <View style={styles.card}>
-          <TouchableOpacity
-            style={styles.row}
-            onPress={() => navigation.navigate('EditProfile')}
-          >
-            <Text style={styles.rowLabel}>Edit Profile & Photo</Text>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-          <View style={styles.divider} />
-          <TouchableOpacity
-            style={styles.row}
-            onPress={() => navigation.navigate('ChangePassword')}
-          >
-            <Text style={styles.rowLabel}>Change Password</Text>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-          <View style={styles.divider} />
-          <TouchableOpacity style={styles.row} onPress={handlePrivacyPolicy}>
-            <Text style={styles.rowLabel}>Privacy Policy</Text>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-        </View>
+        <StaggerItem index={1}>
+          <Text style={styles.sectionTitle}>Account & Security</Text>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => navigation.navigate('EditProfile')}
+            >
+              <Text style={styles.rowLabel}>Edit Profile & Photo</Text>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => navigation.navigate('ChangePassword')}
+            >
+              <Text style={styles.rowLabel}>Change Password</Text>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <TouchableOpacity style={styles.row} onPress={handlePrivacyPolicy}>
+              <Text style={styles.rowLabel}>Privacy Policy</Text>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+          </View>
+        </StaggerItem>
 
-        <Text style={[styles.sectionTitle, { color: '#e74c3c' }]}>Danger Zone</Text>
-        <View style={styles.card}>
-          <TouchableOpacity style={styles.row} onPress={handleDelete}>
-            <Text style={[styles.rowLabel, { color: '#e74c3c', fontWeight: '600' }]}>
-              Delete Account
-            </Text>
-            <Ionicons name="trash-outline" size={20} color="#e74c3c" />
-          </TouchableOpacity>
-        </View>
+        <StaggerItem index={2}>
+          <Text style={[styles.sectionTitle, { color: '#e74c3c' }]}>Danger Zone</Text>
+          <View style={styles.card}>
+            <TouchableOpacity style={styles.row} onPress={handleDelete}>
+              <Text style={[styles.rowLabel, { color: '#e74c3c', fontWeight: '600' }]}>
+                Delete Account
+              </Text>
+              <Ionicons name="trash-outline" size={20} color="#e74c3c" />
+            </TouchableOpacity>
+          </View>
+        </StaggerItem>
       </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -175,7 +187,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#f8f8f8',
+    backgroundColor: '#FFFDF9',
     paddingTop: Platform.OS === 'android' ? 36 : 0,
   },
   header: {
@@ -186,28 +198,28 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#FFEDD5',
   },
   backBtn: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1a1a2e' },
-  container: { flex: 1, backgroundColor: '#f8f8f8', padding: 16 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1C1917' },
+  container: { flex: 1, backgroundColor: '#FFFDF9', padding: 16 },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#888',
+    color: '#EA580C',
     textTransform: 'uppercase',
     marginBottom: 10,
     marginTop: 10,
     marginLeft: 8,
   },
-  card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginBottom: 20 },
+  card: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#FFEDD5', paddingHorizontal: 16, marginBottom: 20 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 16,
   },
-  rowLabel: { fontSize: 16, color: '#1a1a2e' },
+  rowLabel: { fontSize: 16, color: '#1C1917' },
   rowSub: { fontSize: 12, color: '#64748b', marginTop: 2 },
   rowRight: { flexDirection: 'row', alignItems: 'center' },
   valueText: { fontSize: 16, color: '#888', marginRight: 8 },

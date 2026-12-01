@@ -127,8 +127,12 @@ export interface Estimate {
 }
 
 export interface Driver {
+  id?: string;
+  _id?: string;
+  driverCode?: string;
   name: string;
   phone: string;
+  rating?: number;
   vehicle: string;
   vehicleType: string;
 }

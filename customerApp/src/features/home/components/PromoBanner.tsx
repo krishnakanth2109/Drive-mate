@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SurgeStatus } from '../../../context/CustomerContext';
+import { AnimatedPressable, PulseBadge } from '../../../components/animations/MotionPrimitives';
 
 interface Props {
   surgeStatus: SurgeStatus | null;
@@ -14,10 +15,12 @@ export default function PromoBanner({ surgeStatus, onPress }: Props) {
 
   if (isSurgeActive) {
     return (
-      <TouchableOpacity style={styles.surgeBanner} onPress={onPress} activeOpacity={0.85}>
-        <View style={styles.iconCircleHot}>
-          <Ionicons name="flame" size={16} color="#f72585" />
-        </View>
+      <AnimatedPressable style={styles.surgeBanner} onPress={onPress} activeOpacity={0.85}>
+        <PulseBadge maxScale={1.12} duration={900}>
+          <View style={styles.iconCircleHot}>
+            <Ionicons name="flame" size={16} color="#EA580C" />
+          </View>
+        </PulseBadge>
         <View style={{ flex: 1 }}>
           <Text style={styles.titleHot}>
             {multiplier.toFixed(1)}x Peak User Traffic Surge
@@ -29,14 +32,14 @@ export default function PromoBanner({ surgeStatus, onPress }: Props) {
         <View style={styles.badgeHot}>
           <Text style={styles.badgeHotText}>Why?</Text>
         </View>
-      </TouchableOpacity>
+      </AnimatedPressable>
     );
   }
 
   return (
-    <TouchableOpacity style={styles.normalBanner} onPress={onPress} activeOpacity={0.85}>
+    <AnimatedPressable style={styles.normalBanner} onPress={onPress} activeOpacity={0.85}>
       <View style={styles.iconCircleCool}>
-        <Ionicons name="flash" size={15} color="#059669" />
+        <Ionicons name="flash" size={15} color="#EA580C" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.titleCool}>Zero Surge • Smooth Road Conditions</Text>
@@ -46,8 +49,8 @@ export default function PromoBanner({ surgeStatus, onPress }: Props) {
             : 'Lowest base fares available right now'}
         </Text>
       </View>
-      <Ionicons name="information-circle-outline" size={18} color="#059669" />
-    </TouchableOpacity>
+      <Ionicons name="information-circle-outline" size={18} color="#EA580C" />
+    </AnimatedPressable>
   );
 }
 
@@ -55,9 +58,9 @@ const styles = StyleSheet.create({
   surgeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff1f5',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: '#fecdd3',
+    borderColor: '#FED7AA',
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -68,23 +71,23 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 12,
-    backgroundColor: 'rgba(247, 37, 133, 0.12)',
+    backgroundColor: '#FFEDD5',
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleHot: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#9f1239',
+    color: '#9A3412',
   },
   subHot: {
     fontSize: 11,
-    color: '#be123c',
+    color: '#C2410C',
     fontWeight: '600',
     marginTop: 1,
   },
   badgeHot: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 10,
@@ -97,9 +100,9 @@ const styles = StyleSheet.create({
   normalBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ecfdf5',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#a7f3d0',
+    borderColor: '#FED7AA',
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -110,18 +113,18 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 11,
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    backgroundColor: '#FFF7ED',
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleCool: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#065f46',
+    color: '#1C1917',
   },
   subCool: {
     fontSize: 11,
-    color: '#047857',
+    color: '#EA580C',
     fontWeight: '600',
     marginTop: 1,
   },

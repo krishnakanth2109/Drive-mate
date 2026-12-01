@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert,
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { VehicleInfo } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, FloatingView, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function VehicleScreen() {
   const [vehicle, setVehicle] = useState<VehicleInfo | null>(null);
@@ -58,100 +59,108 @@ export default function VehicleScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchVehicle(); }} colors={['#f72585']} />}
-    >
-      <View style={styles.vehicleImageContainer}>
-        <Ionicons name="car-sport" size={90} color="#3b5998" />
-        {loading ? (
-          <ActivityIndicator size="small" color="#f72585" style={{ marginTop: 12 }} />
-        ) : (
-          <>
-            <Text style={styles.plateNumber}>{vehicle?.plate || 'Plate Not Set'}</Text>
-            <Text style={styles.vehicleName}>{vehicle?.model || 'Tap Edit to register vehicle'}</Text>
-          </>
-        )}
-      </View>
-
-      {error ? (
-        <View style={{ margin: 16, padding: 14, backgroundColor: '#fef2f2', borderRadius: 12, alignItems: 'center' }}>
-          <Text style={{ color: '#b91c1c', marginBottom: 8 }}>{error}</Text>
-          <TouchableOpacity onPress={fetchVehicle}>
-            <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
-
-      <View style={styles.detailsCard}>
-        <View style={styles.cardHeaderRow}>
-          <Text style={styles.sectionTitle}>Vehicle Details</Text>
-          <TouchableOpacity onPress={() => setIsEditing(!isEditing)}>
-            <Text style={styles.editBtnText}>{isEditing ? 'Cancel' : 'Edit'}</Text>
-          </TouchableOpacity>
+    <AnimatedScreen style={{ flex: 1, backgroundColor: '#f8f8f8' }}>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchVehicle(); }} colors={['#f72585']} />}
+      >
+        <View style={styles.vehicleImageContainer}>
+          <FloatingView distance={5} duration={2600}>
+            <Ionicons name="car-sport" size={90} color="#3b5998" />
+          </FloatingView>
+          {loading ? (
+            <ActivityIndicator size="small" color="#f72585" style={{ marginTop: 12 }} />
+          ) : (
+            <>
+              <Text style={styles.plateNumber}>{vehicle?.plate || 'Plate Not Set'}</Text>
+              <Text style={styles.vehicleName}>{vehicle?.model || 'Tap Edit to register vehicle'}</Text>
+            </>
+          )}
         </View>
 
-        {isEditing ? (
-          <View style={styles.editForm}>
-            <Text style={styles.inputLabel}>Make & Model</Text>
-            <TextInput style={styles.input} value={model} onChangeText={setModel} placeholder="Model" />
-
-            <Text style={styles.inputLabel}>License Plate</Text>
-            <TextInput style={styles.input} value={plate} onChangeText={setPlate} placeholder="Plate Number" />
-
-            <Text style={styles.inputLabel}>Color</Text>
-            <TextInput style={styles.input} value={color} onChangeText={setColor} placeholder="Color" />
-
-            <Text style={styles.inputLabel}>Year</Text>
-            <TextInput style={styles.input} value={year} onChangeText={setYear} placeholder="Registration Year" keyboardType="numeric" />
-
-            <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-              <Text style={styles.saveBtnText}>Save Vehicle</Text>
+        {error ? (
+          <View style={{ margin: 16, padding: 14, backgroundColor: '#fef2f2', borderRadius: 12, alignItems: 'center' }}>
+            <Text style={{ color: '#b91c1c', marginBottom: 8 }}>{error}</Text>
+            <TouchableOpacity onPress={fetchVehicle}>
+              <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
             </TouchableOpacity>
           </View>
-        ) : (
-          <>
-            <View style={styles.row}>
-              <Text style={styles.label}>Make & Model</Text>
-              <Text style={styles.value}>{vehicle?.model || 'Not specified'}</Text>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.row}>
-              <Text style={styles.label}>Year of Registration</Text>
-              <Text style={styles.value}>{vehicle?.year || '2022'}</Text>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.row}>
-              <Text style={styles.label}>Color</Text>
-              <Text style={styles.value}>{vehicle?.color || 'Matte Black'}</Text>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.row}>
-              <Text style={styles.label}>Vehicle Type</Text>
-              <Text style={styles.value}>{vehicle?.vehicleType ? vehicle.vehicleType.toUpperCase() : 'BIKE'}</Text>
-            </View>
-          </>
-        )}
-      </View>
+        ) : null}
 
-      <View style={styles.detailsCard}>
-        <Text style={styles.sectionTitle}>Insurance & Permits</Text>
-        
-        <View style={styles.row}>
-          <Text style={styles.label}>Insurance Expiry</Text>
-          <Text style={[styles.value, { color: '#2ecc71', fontWeight: 'bold' }]}>
-            {vehicle?.insuranceExpiry || 'Active (12 Aug 2027)'}
-          </Text>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.row}>
-          <Text style={styles.label}>Pollution Check</Text>
-          <Text style={[styles.value, { color: vehicle?.pollutionStatus === 'Expired' ? '#e74c3c' : '#2ecc71', fontWeight: 'bold' }]}>
-            {vehicle?.pollutionStatus || 'Active'}
-          </Text>
-        </View>
-      </View>
-    </ScrollView>
+        <StaggerItem index={0}>
+          <View style={styles.detailsCard}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={styles.sectionTitle}>Vehicle Details</Text>
+              <TouchableOpacity onPress={() => setIsEditing(!isEditing)}>
+                <Text style={styles.editBtnText}>{isEditing ? 'Cancel' : 'Edit'}</Text>
+              </TouchableOpacity>
+            </View>
+
+            {isEditing ? (
+              <View style={styles.editForm}>
+                <Text style={styles.inputLabel}>Make & Model</Text>
+                <TextInput style={styles.input} value={model} onChangeText={setModel} placeholder="Model" />
+
+                <Text style={styles.inputLabel}>License Plate</Text>
+                <TextInput style={styles.input} value={plate} onChangeText={setPlate} placeholder="Plate Number" />
+
+                <Text style={styles.inputLabel}>Color</Text>
+                <TextInput style={styles.input} value={color} onChangeText={setColor} placeholder="Color" />
+
+                <Text style={styles.inputLabel}>Year</Text>
+                <TextInput style={styles.input} value={year} onChangeText={setYear} placeholder="Registration Year" keyboardType="numeric" />
+
+                <AnimatedPressable style={styles.saveBtn} onPress={handleSave}>
+                  <Text style={styles.saveBtnText}>Save Vehicle</Text>
+                </AnimatedPressable>
+              </View>
+            ) : (
+              <>
+                <View style={styles.row}>
+                  <Text style={styles.label}>Make & Model</Text>
+                  <Text style={styles.value}>{vehicle?.model || 'Not specified'}</Text>
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.row}>
+                  <Text style={styles.label}>Year of Registration</Text>
+                  <Text style={styles.value}>{vehicle?.year || '2022'}</Text>
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.row}>
+                  <Text style={styles.label}>Color</Text>
+                  <Text style={styles.value}>{vehicle?.color || 'Matte Black'}</Text>
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.row}>
+                  <Text style={styles.label}>Vehicle Type</Text>
+                  <Text style={styles.value}>{vehicle?.vehicleType ? vehicle.vehicleType.toUpperCase() : 'BIKE'}</Text>
+                </View>
+              </>
+            )}
+          </View>
+        </StaggerItem>
+
+        <StaggerItem index={1}>
+          <View style={styles.detailsCard}>
+            <Text style={styles.sectionTitle}>Insurance & Permits</Text>
+            
+            <View style={styles.row}>
+              <Text style={styles.label}>Insurance Expiry</Text>
+              <Text style={[styles.value, { color: '#2ecc71', fontWeight: 'bold' }]}>
+                {vehicle?.insuranceExpiry || 'Active (12 Aug 2027)'}
+              </Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              <Text style={styles.label}>Pollution Check</Text>
+              <Text style={[styles.value, { color: vehicle?.pollutionStatus === 'Expired' ? '#e74c3c' : '#2ecc71', fontWeight: 'bold' }]}>
+                {vehicle?.pollutionStatus || 'Active'}
+              </Text>
+            </View>
+          </View>
+        </StaggerItem>
+      </ScrollView>
+    </AnimatedScreen>
   );
 }
 

@@ -241,7 +241,7 @@ export function DriverVerificationDetailModal({
                 </span>
               </div>
               <p className="text-xs text-neutral-400">
-                Application ID: <span className="font-mono text-neutral-300">{registration.id}</span> • Registered:{' '}
+                Driver ID: <span className="font-mono font-bold text-emerald-400">{driver.driverCode || driver.id || 'N/A'}</span> • Application ID: <span className="font-mono text-neutral-300">{registration.id}</span> • Registered:{' '}
                 {new Date(registration.createdAt).toLocaleDateString()}
               </p>
             </div>

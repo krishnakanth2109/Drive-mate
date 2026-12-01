@@ -36,6 +36,7 @@ export const listDriverRegistrations = asyncHandler(async (req: AuthenticatedReq
         { name: { contains: String(search), mode: 'insensitive' } },
         { phone: { contains: String(search), mode: 'insensitive' } },
         { email: { contains: String(search), mode: 'insensitive' } },
+        { driverCode: { contains: String(search), mode: 'insensitive' } },
       ],
     };
   }
@@ -54,6 +55,7 @@ export const listDriverRegistrations = asyncHandler(async (req: AuthenticatedReq
           driver: {
             select: {
               id: true,
+              driverCode: true,
               name: true,
               phone: true,
               email: true,
@@ -87,6 +89,7 @@ export const listDriverRegistrations = asyncHandler(async (req: AuthenticatedReq
     return {
       id: r.id,
       driverId: r.driverId,
+      driverCode: r.driver.driverCode || `DRV-${r.driver.id.slice(-6).toUpperCase()}`,
       driverName: r.driver.name,
       driverPhone: r.driver.phone,
       driverEmail: r.driver.email,
@@ -283,6 +286,7 @@ export const getDriverRegistrationDetails = asyncHandler(
           driverId: onboarding.driverId,
           driver: {
             id: onboarding.driver.id,
+            driverCode: onboarding.driver.driverCode || `DRV-${onboarding.driver.id.slice(-6).toUpperCase()}`,
             name: onboarding.driver.name,
             phone: onboarding.driver.phone,
             email: onboarding.driver.email,

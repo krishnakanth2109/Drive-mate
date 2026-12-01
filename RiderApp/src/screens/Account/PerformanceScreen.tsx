@@ -15,6 +15,7 @@ import { useToast } from '../../context/ToastContext';
 import { riderService } from '../../services/riderService';
 import { RiderPerformanceData } from '../../services/types';
 import { extractApiErrorMessage } from '../../services/api';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 const { width } = Dimensions.get('window');
 
@@ -116,28 +117,27 @@ export default function PerformanceScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safeContainer}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-          accessibilityLabel="Back to previous screen"
-        >
-          <Ionicons name="arrow-back" size={24} color="#111827" />
-        </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Driver Performance</Text>
-          <Text style={styles.headerSub}>Live Quality Score & Analytics</Text>
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+            accessibilityLabel="Back to previous screen"
+          >
+            <Ionicons name="arrow-back" size={24} color="#111827" />
+          </AnimatedPressable>
+          <View style={styles.headerTitleWrap}>
+            <Text style={styles.headerTitle}>Driver Performance</Text>
+            <Text style={styles.headerSub}>Live Quality Score & Analytics</Text>
+          </View>
+          <AnimatedPressable
+            onPress={handleSharePerformance}
+            style={styles.shareBtn}
+            accessibilityLabel="Share Performance"
+          >
+            <Ionicons name="share-social-outline" size={20} color="#111827" />
+          </AnimatedPressable>
         </View>
-        <TouchableOpacity
-          onPress={handleSharePerformance}
-          style={styles.shareBtn}
-          activeOpacity={0.7}
-          accessibilityLabel="Share Performance"
-        >
-          <Ionicons name="share-social-outline" size={20} color="#111827" />
-        </TouchableOpacity>
-      </View>
 
       {loading && !refreshing ? (
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -176,36 +176,39 @@ export default function PerformanceScreen({ navigation }: any) {
             />
           }
         >
-          <View style={styles.scoreHeroCard}>
-            <View style={styles.scoreRow}>
-              <View style={styles.scoreCircle}>
-                <Text style={styles.scoreNumber}>{ratingValue > 0 ? ratingValue.toFixed(2) : '0.00'}</Text>
-                <View style={styles.starsRow}>
-                  <Ionicons name="star" size={13} color="#FFD700" />
-                  <Ionicons name="star" size={13} color="#FFD700" />
-                  <Ionicons name="star" size={13} color="#FFD700" />
-                  <Ionicons name="star" size={13} color="#FFD700" />
-                  <Ionicons name="star" size={13} color="#FFD700" />
+          <StaggerItem index={0}>
+            <View style={styles.scoreHeroCard}>
+              <View style={styles.scoreRow}>
+                <View style={styles.scoreCircle}>
+                  <Text style={styles.scoreNumber}>{ratingValue > 0 ? ratingValue.toFixed(2) : '0.00'}</Text>
+                  <View style={styles.starsRow}>
+                    <Ionicons name="star" size={13} color="#FFD700" />
+                    <Ionicons name="star" size={13} color="#FFD700" />
+                    <Ionicons name="star" size={13} color="#FFD700" />
+                    <Ionicons name="star" size={13} color="#FFD700" />
+                    <Ionicons name="star" size={13} color="#FFD700" />
+                  </View>
                 </View>
-              </View>
 
-              <View style={styles.scoreMeta}>
-                <View style={styles.tierPill}>
-                  <Ionicons name="shield-checkmark" size={12} color="#f72585" />
-                  <Text style={styles.tierPillText}>
-                    {ratingValue >= 4.8 && (perf?.totalCompletedRides ?? 0) >= 10 ? 'GOLD DRIVER TIER' : 'ACTIVE PARTNER'}
+                <View style={styles.scoreMeta}>
+                  <View style={styles.tierPill}>
+                    <Ionicons name="shield-checkmark" size={12} color="#f72585" />
+                    <Text style={styles.tierPillText}>
+                      {ratingValue >= 4.8 && (perf?.totalCompletedRides ?? 0) >= 10 ? 'GOLD DRIVER TIER' : 'ACTIVE PARTNER'}
+                    </Text>
+                  </View>
+                  <Text style={styles.tierTitle}>{perf?.totalCompletedRides ?? 0} Completed Trips</Text>
+                  <Text style={styles.tierSub}>
+                    Calculated directly from your verified trips, completion ratio, and passenger ratings.
                   </Text>
                 </View>
-                <Text style={styles.tierTitle}>{perf?.totalCompletedRides ?? 0} Completed Trips</Text>
-                <Text style={styles.tierSub}>
-                  Calculated directly from your verified trips, completion ratio, and passenger ratings.
-                </Text>
               </View>
             </View>
-          </View>
+          </StaggerItem>
 
           <Text style={styles.sectionHeader}>Key Performance Indicators</Text>
-          <View style={styles.metricsGrid}>
+          <StaggerItem index={1}>
+            <View style={styles.metricsGrid}>
             <MetricCard
               label="Acceptance Rate"
               value={`${perf?.acceptanceRate ?? 0}%`}
@@ -255,8 +258,10 @@ export default function PerformanceScreen({ navigation }: any) {
               color="#3b82f6"
             />
           </View>
+          </StaggerItem>
 
-          <View style={styles.chartCard}>
+          <StaggerItem index={2}>
+            <View style={styles.chartCard}>
             <View style={styles.chartHeaderRow}>
               <View>
                 <Text style={styles.chartCardTitle}>Weekly Activity Rhythm</Text>
@@ -318,38 +323,44 @@ export default function PerformanceScreen({ navigation }: any) {
               );
             })()}
           </View>
+          </StaggerItem>
 
           <Text style={styles.sectionHeader}>Driver Milestones</Text>
           <View style={styles.badgesList}>
-            {(perf?.badges || []).map((b) => (
-              <View key={b.id} style={[styles.badgeRow, !b.unlocked && { opacity: 0.55 }]}>
-                <View style={[styles.badgeIconWrap, { backgroundColor: `${b.color}20` }]}>
-                  <Ionicons name={(b.icon as any) || 'ribbon'} size={22} color={b.color} />
+            {(perf?.badges || []).map((b, idx) => (
+              <StaggerItem key={b.id} index={idx + 3} delayStep={40}>
+                <View style={[styles.badgeRow, !b.unlocked && { opacity: 0.55 }]}>
+                  <View style={[styles.badgeIconWrap, { backgroundColor: `${b.color}20` }]}>
+                    <Ionicons name={(b.icon as any) || 'ribbon'} size={22} color={b.color} />
+                  </View>
+                  <View style={styles.badgeTextWrap}>
+                    <Text style={styles.badgeName}>{b.name}</Text>
+                    <Text style={styles.badgeDesc}>
+                      {b.desc} ({b.current}/{b.target})
+                    </Text>
+                  </View>
+                  <View style={[styles.unlockedTag, !b.unlocked && { backgroundColor: '#f1f5f9' }]}>
+                    <Ionicons name={b.unlocked ? 'checkmark-done' : 'lock-closed'} size={14} color={b.unlocked ? '#10b981' : '#94a3b8'} />
+                  </View>
                 </View>
-                <View style={styles.badgeTextWrap}>
-                  <Text style={styles.badgeName}>{b.name}</Text>
-                  <Text style={styles.badgeDesc}>
-                    {b.desc} ({b.current}/{b.target})
-                  </Text>
-                </View>
-                <View style={[styles.unlockedTag, !b.unlocked && { backgroundColor: '#f1f5f9' }]}>
-                  <Ionicons name={b.unlocked ? 'checkmark-done' : 'lock-closed'} size={14} color={b.unlocked ? '#10b981' : '#94a3b8'} />
-                </View>
-              </View>
+              </StaggerItem>
             ))}
           </View>
 
-          <View style={styles.tipsCard}>
-            <View style={styles.tipsHeaderRow}>
-              <Ionicons name="bulb-outline" size={20} color="#f59e0b" />
-              <Text style={styles.tipsTitle}>Performance Guidelines</Text>
+          <StaggerItem index={6}>
+            <View style={styles.tipsCard}>
+              <View style={styles.tipsHeaderRow}>
+                <Ionicons name="bulb-outline" size={20} color="#f59e0b" />
+                <Text style={styles.tipsTitle}>Performance Guidelines</Text>
+              </View>
+              <Text style={styles.tipText}>• Accept incoming rides quickly to raise your acceptance ratio.</Text>
+              <Text style={styles.tipText}>• Confirm pickup and drop within the 50m GPS geofence zone.</Text>
+              <Text style={styles.tipText}>• Complete trips safely to unlock milestone badges.</Text>
             </View>
-            <Text style={styles.tipText}>• Accept incoming rides quickly to raise your acceptance ratio.</Text>
-            <Text style={styles.tipText}>• Confirm pickup and drop within the 50m GPS geofence zone.</Text>
-            <Text style={styles.tipText}>• Complete trips safely to unlock milestone badges.</Text>
-          </View>
+          </StaggerItem>
         </ScrollView>
       )}
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

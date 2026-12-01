@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function TransactionDetails({ route, navigation }: any) {
   const transaction = route?.params?.transaction || null;
@@ -33,72 +34,80 @@ export default function TransactionDetails({ route, navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Transaction Details</Text>
-        <View style={{ width: 24 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Hero Card */}
-        <View style={styles.amountCard}>
-          <View style={[styles.iconCircle, isCredit ? styles.iconCredit : styles.iconDebit]}>
-            <Ionicons
-              name={isCredit ? 'arrow-down' : 'arrow-up'}
-              size={32}
-              color={isCredit ? '#2ecc71' : '#e74c3c'}
-            />
-          </View>
-          <Text style={[styles.amountText, isCredit ? styles.amountCredit : styles.amountDebit]}>
-            {isCredit ? `+₹${transaction.amount}` : `-₹${transaction.amount}`}
-          </Text>
-          <Text style={styles.statusBadge}>Payment Successful</Text>
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
+          </AnimatedPressable>
+          <Text style={styles.headerTitle}>Transaction Details</Text>
+          <View style={{ width: 24 }} />
         </View>
 
-        {/* Details Card */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Summary</Text>
-
-          <View style={styles.row}>
-            <Text style={styles.label}>Description</Text>
-            <Text style={styles.value}>{transaction.description}</Text>
-          </View>
-          <View style={styles.divider} />
-
-          <View style={styles.row}>
-            <Text style={styles.label}>Transaction ID</Text>
-            <Text style={styles.valueMono}>{transaction._id}</Text>
-          </View>
-          <View style={styles.divider} />
-
-          <View style={styles.row}>
-            <Text style={styles.label}>Date & Time</Text>
-            <Text style={styles.value}>{dateFormatted}</Text>
-          </View>
-          <View style={styles.divider} />
-
-          <View style={styles.row}>
-            <Text style={styles.label}>Type</Text>
-            <Text style={[styles.value, { textTransform: 'capitalize' }]}>{transaction.type}</Text>
-          </View>
-          {transaction.referenceId ? (
-            <>
-              <View style={styles.divider} />
-              <View style={styles.row}>
-                <Text style={styles.label}>Reference ID</Text>
-                <Text style={styles.valueMono}>{transaction.referenceId}</Text>
+        <ScrollView contentContainerStyle={styles.content}>
+          {/* Hero Card */}
+          <StaggerItem index={0}>
+            <View style={styles.amountCard}>
+              <View style={[styles.iconCircle, isCredit ? styles.iconCredit : styles.iconDebit]}>
+                <Ionicons
+                  name={isCredit ? 'arrow-down' : 'arrow-up'}
+                  size={32}
+                  color={isCredit ? '#2ecc71' : '#e74c3c'}
+                />
               </View>
-            </>
-          ) : null}
-        </View>
+              <Text style={[styles.amountText, isCredit ? styles.amountCredit : styles.amountDebit]}>
+                {isCredit ? `+₹${transaction.amount}` : `-₹${transaction.amount}`}
+              </Text>
+              <Text style={styles.statusBadge}>Payment Successful</Text>
+            </View>
+          </StaggerItem>
 
-        <TouchableOpacity style={styles.helpBtn} onPress={() => navigation.navigate('Support')}>
-          <Ionicons name="help-circle-outline" size={20} color="#f72585" />
-          <Text style={styles.helpText}>Need help with this transaction?</Text>
-        </TouchableOpacity>
-      </ScrollView>
+          {/* Details Card */}
+          <StaggerItem index={1}>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Summary</Text>
+
+              <View style={styles.row}>
+                <Text style={styles.label}>Description</Text>
+                <Text style={styles.value}>{transaction.description}</Text>
+              </View>
+              <View style={styles.divider} />
+
+              <View style={styles.row}>
+                <Text style={styles.label}>Transaction ID</Text>
+                <Text style={styles.valueMono}>{transaction._id}</Text>
+              </View>
+              <View style={styles.divider} />
+
+              <View style={styles.row}>
+                <Text style={styles.label}>Date & Time</Text>
+                <Text style={styles.value}>{dateFormatted}</Text>
+              </View>
+              <View style={styles.divider} />
+
+              <View style={styles.row}>
+                <Text style={styles.label}>Type</Text>
+                <Text style={[styles.value, { textTransform: 'capitalize' }]}>{transaction.type}</Text>
+              </View>
+              {transaction.referenceId ? (
+                <>
+                  <View style={styles.divider} />
+                  <View style={styles.row}>
+                    <Text style={styles.label}>Reference ID</Text>
+                    <Text style={styles.valueMono}>{transaction.referenceId}</Text>
+                  </View>
+                </>
+              ) : null}
+            </View>
+          </StaggerItem>
+
+          <StaggerItem index={2}>
+            <AnimatedPressable style={styles.helpBtn} onPress={() => navigation.navigate('Support')}>
+              <Ionicons name="help-circle-outline" size={20} color="#f72585" />
+              <Text style={styles.helpText}>Need help with this transaction?</Text>
+            </AnimatedPressable>
+          </StaggerItem>
+        </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

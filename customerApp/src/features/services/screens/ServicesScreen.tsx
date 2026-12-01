@@ -16,6 +16,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useCustomer } from '../../../context/CustomerContext';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 const { width } = Dimensions.get('window');
 
@@ -55,7 +61,7 @@ export default function ServicesScreen() {
       subtitle: 'Bike, Scooty, Auto & Cabs nearby',
       category: 'rides',
       icon: 'car-sport',
-      color: '#f72585',
+      color: '#F97316',
       badge: 'Popular',
       route: 'LocationSearch',
     },
@@ -65,7 +71,7 @@ export default function ServicesScreen() {
       subtitle: 'Flat 20% off on daily commutes',
       category: 'rides',
       icon: 'flash',
-      color: '#7209b7',
+      color: '#EA580C',
       badge: 'Save 20%',
       action: () => navigation.navigate('Profile'),
     },
@@ -75,7 +81,7 @@ export default function ServicesScreen() {
       subtitle: 'Pre-scheduled rides with 0 surge',
       category: 'rides',
       icon: 'airplane',
-      color: '#4361ee',
+      color: '#FB923C',
       badge: 'On-time',
       route: 'LocationSearch',
     },
@@ -85,7 +91,7 @@ export default function ServicesScreen() {
       subtitle: 'Hire cab & driver for 2, 4, 8 hours',
       category: 'rides',
       icon: 'time',
-      color: '#3a0ca3',
+      color: '#C2410C',
       route: 'LocationSearch',
     },
     {
@@ -94,7 +100,7 @@ export default function ServicesScreen() {
       subtitle: 'Comfortable one-way & round trips',
       category: 'rides',
       icon: 'navigate-circle',
-      color: '#4cc9f0',
+      color: '#F59E0B',
       route: 'LocationSearch',
     },
 
@@ -126,7 +132,7 @@ export default function ServicesScreen() {
       subtitle: `Balance: ₹${walletBalance.toFixed(0)} • Top-up instantly`,
       category: 'finance',
       icon: 'wallet',
-      color: '#f72585',
+      color: '#F97316',
       badge: `₹${walletBalance.toFixed(0)}`,
       route: 'Wallet',
     },
@@ -136,7 +142,7 @@ export default function ServicesScreen() {
       subtitle: 'Manage UPI, Debit/Credit Cards & Cash',
       category: 'finance',
       icon: 'card',
-      color: '#7209b7',
+      color: '#EA580C',
       route: 'Payment',
     },
     {
@@ -166,7 +172,7 @@ export default function ServicesScreen() {
       subtitle: 'Live trip sharing, verified drivers & SOS',
       category: 'support',
       icon: 'shield-checkmark',
-      color: '#06d6a0',
+      color: '#16A34A',
       badge: '24/7 Live',
       action: () => {
         Alert.alert(
@@ -185,7 +191,7 @@ export default function ServicesScreen() {
       subtitle: '24/7 Support tickets, disputes & live chat',
       category: 'support',
       icon: 'help-buoy',
-      color: '#4361ee',
+      color: '#EA580C',
       route: 'Help',
     },
     {
@@ -194,7 +200,7 @@ export default function ServicesScreen() {
       subtitle: 'Trip alerts, cashback & promotional offers',
       category: 'support',
       icon: 'notifications',
-      color: '#f72585',
+      color: '#F97316',
       route: 'Notifications',
     },
     {
@@ -203,7 +209,7 @@ export default function ServicesScreen() {
       subtitle: 'Preferences, security & saved locations',
       category: 'support',
       icon: 'settings',
-      color: '#555555',
+      color: '#57534E',
       route: 'Settings',
     },
   ];
@@ -241,58 +247,65 @@ export default function ServicesScreen() {
           onPress={() => navigation.navigate('Wallet')}
           activeOpacity={0.8}
         >
-          <Ionicons name="wallet-outline" size={16} color="#f72585" />
+          <Ionicons name="wallet-outline" size={16} color="#F97316" />
           <Text style={styles.walletPillText}>₹{walletBalance.toFixed(0)}</Text>
         </TouchableOpacity>
       </View>
 
+      <AnimatedScreen style={{ flex: 1 }}>
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color="#888888" style={{ marginRight: 8 }} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search all services, passes, parcel..."
-            placeholderTextColor="#999999"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            clearButtonMode="while-editing"
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={18} color="#999999" />
-            </TouchableOpacity>
-          )}
-        </View>
+        <StaggerItem index={0}>
+          <View style={styles.searchContainer}>
+            <Ionicons name="search" size={20} color="#888888" style={{ marginRight: 8 }} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search all services, passes, parcel..."
+              placeholderTextColor="#999999"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              clearButtonMode="while-editing"
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <Ionicons name="close-circle" size={18} color="#999999" />
+              </TouchableOpacity>
+            )}
+          </View>
+        </StaggerItem>
 
         {/* Featured Power Pass Banner */}
-        <TouchableOpacity
-          style={styles.promoBanner}
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate('Profile')}
-        >
-          <View style={styles.promoContent}>
-            <View style={styles.promoTag}>
-              <Ionicons name="flash" size={12} color="#ffffff" style={{ marginRight: 4 }} />
-              <Text style={styles.promoTagText}>POWER PASS</Text>
+        <StaggerItem index={1}>
+          <AnimatedPressable
+            style={styles.promoBanner}
+            activeOpacity={0.9}
+            onPress={() => navigation.navigate('Profile')}
+          >
+            <View style={styles.promoContent}>
+              <View style={styles.promoTag}>
+                <Ionicons name="flash" size={12} color="#ffffff" style={{ marginRight: 4 }} />
+                <Text style={styles.promoTagText}>POWER PASS</Text>
+              </View>
+              <Text style={styles.promoTitle}>Save Flat 20% on Every Commute</Text>
+              <Text style={styles.promoDesc}>
+                Daily priority matching and surge-free rides to and from IT Parks.
+              </Text>
+              <View style={styles.promoButton}>
+                <Text style={styles.promoButtonText}>Explore Passes</Text>
+                <Ionicons name="arrow-forward" size={14} color="#ffffff" />
+              </View>
             </View>
-            <Text style={styles.promoTitle}>Save Flat 20% on Every Commute</Text>
-            <Text style={styles.promoDesc}>
-              Daily priority matching and surge-free rides to and from IT Parks.
-            </Text>
-            <View style={styles.promoButton}>
-              <Text style={styles.promoButtonText}>Explore Passes</Text>
-              <Ionicons name="arrow-forward" size={14} color="#ffffff" />
+            <View style={styles.promoDecor}>
+              <FloatingView distance={4}>
+                <Ionicons name="shield-checkmark" size={70} color="rgba(255, 255, 255, 0.15)" />
+              </FloatingView>
             </View>
-          </View>
-          <View style={styles.promoDecor}>
-            <Ionicons name="shield-checkmark" size={70} color="rgba(255, 255, 255, 0.15)" />
-          </View>
-        </TouchableOpacity>
+          </AnimatedPressable>
+        </StaggerItem>
 
         {/* Category Filter Chips */}
         <ScrollView
@@ -326,34 +339,34 @@ export default function ServicesScreen() {
 
         {/* Services Grid / Cards */}
         <View style={styles.gridContainer}>
-          {filteredServices.map((service) => (
-            <TouchableOpacity
-              key={service.id}
-              style={styles.serviceCard}
-              onPress={() => handleServicePress(service)}
-              activeOpacity={0.7}
-            >
-              <View style={styles.serviceHeader}>
-                <View style={[styles.iconCircle, { backgroundColor: `${service.color}15` }]}>
-                  <Ionicons name={service.icon} size={24} color={service.color} />
-                </View>
-                {service.badge && (
-                  <View style={[styles.badgePill, { backgroundColor: service.color }]}>
-                    <Text style={styles.badgeText}>{service.badge}</Text>
+          {filteredServices.map((service, idx) => (
+            <StaggerItem key={service.id} index={idx + 2} delayStep={45} style={styles.serviceCard}>
+              <TouchableOpacity
+                onPress={() => handleServicePress(service)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.serviceHeader}>
+                  <View style={[styles.iconCircle, { backgroundColor: `${service.color}15` }]}>
+                    <Ionicons name={service.icon} size={24} color={service.color} />
                   </View>
-                )}
-              </View>
+                  {service.badge && (
+                    <View style={[styles.badgePill, { backgroundColor: service.color }]}>
+                      <Text style={styles.badgeText}>{service.badge}</Text>
+                    </View>
+                  )}
+                </View>
 
-              <Text style={styles.serviceTitle}>{service.title}</Text>
-              <Text style={styles.serviceSubtitle} numberOfLines={2}>
-                {service.subtitle}
-              </Text>
+                <Text style={styles.serviceTitle}>{service.title}</Text>
+                <Text style={styles.serviceSubtitle} numberOfLines={2}>
+                  {service.subtitle}
+                </Text>
 
-              <View style={styles.cardFooter}>
-                <Text style={[styles.exploreText, { color: service.color }]}>Open</Text>
-                <Ionicons name="chevron-forward" size={14} color={service.color} />
-              </View>
-            </TouchableOpacity>
+                <View style={styles.cardFooter}>
+                  <Text style={[styles.exploreText, { color: service.color }]}>Open</Text>
+                  <Ionicons name="chevron-forward" size={14} color={service.color} />
+                </View>
+              </TouchableOpacity>
+            </StaggerItem>
           ))}
         </View>
 
@@ -366,25 +379,28 @@ export default function ServicesScreen() {
         )}
 
         {/* Quick Help & SOS Strip */}
-        <View style={styles.safetyFooter}>
-          <View style={styles.safetyIconContainer}>
-            <Ionicons name="shield-checkmark" size={24} color="#06d6a0" />
+        <StaggerItem index={6}>
+          <View style={styles.safetyFooter}>
+            <View style={styles.safetyIconContainer}>
+              <Ionicons name="shield-checkmark" size={24} color="#06d6a0" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.safetyTitle}>DriveMate Safety Guarantee</Text>
+              <Text style={styles.safetyText}>
+                24/7 Dedicated passenger support, SOS tracking & live ride verification.
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.sosButton}
+              onPress={() => navigation.navigate('Help')}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.sosButtonText}>Support</Text>
+            </TouchableOpacity>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.safetyTitle}>DriveMate Safety Guarantee</Text>
-            <Text style={styles.safetyText}>
-              24/7 Dedicated passenger support, SOS tracking & live ride verification.
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={styles.sosButton}
-            onPress={() => navigation.navigate('Help')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.sosButtonText}>Support</Text>
-          </TouchableOpacity>
-        </View>
+        </StaggerItem>
       </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -402,26 +418,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#FFEDD5',
     backgroundColor: '#ffffff',
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#1a1a2e',
+    color: '#1C1917',
     letterSpacing: -0.5,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: '#6c757d',
+    color: '#57534E',
     marginTop: 2,
   },
   walletPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff0f6',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: '#ffdeeb',
+    borderColor: '#FED7AA',
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -430,11 +446,11 @@ const styles = StyleSheet.create({
   walletPillText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#f72585',
+    color: '#F97316',
   },
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#FFFDF9',
   },
   scrollContent: {
     paddingBottom: 40,
@@ -449,7 +465,7 @@ const styles = StyleSheet.create({
     paddingVertical: Platform.OS === 'ios' ? 12 : 8,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#e9ecef',
+    borderColor: '#FED7AA',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
@@ -459,18 +475,18 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: '#212529',
+    color: '#1C1917',
     fontWeight: '500',
   },
   promoBanner: {
     marginHorizontal: 16,
     marginTop: 16,
     borderRadius: 16,
-    backgroundColor: '#7209b7',
+    backgroundColor: '#F97316',
     padding: 20,
     overflow: 'hidden',
     position: 'relative',
-    shadowColor: '#7209b7',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
@@ -511,7 +527,7 @@ const styles = StyleSheet.create({
   promoButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f72585',
+    backgroundColor: '#FFFFFF',
     alignSelf: 'flex-start',
     paddingHorizontal: 14,
     paddingVertical: 7,
@@ -519,7 +535,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   promoButtonText: {
-    color: '#ffffff',
+    color: '#EA580C',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -544,11 +560,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#e9ecef',
+    borderColor: '#FED7AA',
   },
   categoryChipActive: {
-    backgroundColor: '#1a1a2e',
-    borderColor: '#1a1a2e',
+    backgroundColor: '#F97316',
+    borderColor: '#EA580C',
   },
   categoryChipText: {
     fontSize: 13,
@@ -646,13 +662,13 @@ const styles = StyleSheet.create({
   safetyFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#e6fcf5',
+    backgroundColor: '#FFF7ED',
     marginHorizontal: 16,
     marginTop: 10,
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#c3fae8',
+    borderColor: '#FED7AA',
     gap: 12,
   },
   safetyIconContainer: {
@@ -666,16 +682,16 @@ const styles = StyleSheet.create({
   safetyTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#087f5b',
+    color: '#9A3412',
   },
   safetyText: {
     fontSize: 11,
-    color: '#2b8a3e',
+    color: '#C2410C',
     marginTop: 2,
     lineHeight: 15,
   },
   sosButton: {
-    backgroundColor: '#0ca678',
+    backgroundColor: '#F97316',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,

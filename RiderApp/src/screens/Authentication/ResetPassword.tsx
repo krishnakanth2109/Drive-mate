@@ -3,6 +3,11 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingVi
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { riderService } from '../../services/riderService';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../components/animations/MotionPrimitives';
 
 type Props = {
   navigation: StackNavigationProp<any, 'ResetPassword'>;
@@ -54,12 +59,15 @@ export default function ResetPasswordScreen({ navigation, route }: Props) {
         <Ionicons name="arrow-back" size={24} color="#fff" />
       </TouchableOpacity>
 
-      <View style={styles.content}>
-        <Text style={styles.title}>Create New Password</Text>
-        <Text style={styles.subtitle}>
-          Your new password must be at least 6 characters long.
-        </Text>
+      <AnimatedScreen style={styles.content}>
+        <StaggerItem index={0} style={{ width: '100%' }}>
+          <Text style={styles.title}>Create New Password</Text>
+          <Text style={styles.subtitle}>
+            Your new password must be at least 6 characters long.
+          </Text>
+        </StaggerItem>
 
+        <StaggerItem index={1} style={{ width: '100%' }}>
         <View style={styles.inputContainer}>
           <Ionicons name="lock-closed" size={20} color="#a0a0b0" style={styles.inputIcon} />
           <TextInput
@@ -86,11 +94,14 @@ export default function ResetPasswordScreen({ navigation, route }: Props) {
             onChangeText={setConfirmPassword}
           />
         </View>
+        </StaggerItem>
 
-        <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Reset Password</Text>}
-        </TouchableOpacity>
-      </View>
+        <StaggerItem index={2} style={{ width: '100%' }}>
+          <AnimatedPressable style={styles.saveButton} onPress={handleSave} disabled={loading}>
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Reset Password</Text>}
+          </AnimatedPressable>
+        </StaggerItem>
+      </AnimatedScreen>
     </KeyboardAvoidingView>
   );
 }

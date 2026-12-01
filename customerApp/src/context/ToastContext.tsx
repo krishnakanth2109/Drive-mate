@@ -124,9 +124,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       default:
         return {
           icon: 'information-circle' as const,
-          color: '#00f2fe',
-          bg: '#1e293b',
-          border: '#f72585',
+          color: '#F97316',
+          bg: '#FFF7ED',
+          border: '#F97316',
         };
     }
   };
@@ -169,7 +169,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               activeOpacity={0.7}
               accessibilityLabel="Dismiss toast"
             >
-              <Ionicons name="close" size={18} color="#94a3b8" />
+              <Ionicons name="close" size={18} color="#78716C" />
             </TouchableOpacity>
           </Animated.View>
         </SafeAreaView>
@@ -193,18 +193,18 @@ const styles = StyleSheet.create({
   toastCard: {
     width: width - 32,
     maxWidth: 460,
-    backgroundColor: '#1E1E2C',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.2,
-    shadowColor: '#000',
+    borderWidth: 1.5,
+    shadowColor: '#EA580C',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.16,
     shadowRadius: 12,
-    elevation: 12,
+    elevation: 10,
   },
   iconBox: {
     width: 38,
@@ -219,13 +219,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   toastTitle: {
-    color: '#ffffff',
+    color: '#1C1917',
     fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   toastMessage: {
-    color: '#cbd5e1',
+    color: '#57534E',
     fontSize: 12,
     fontWeight: '500',
     marginTop: 2,

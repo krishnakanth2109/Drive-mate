@@ -1,12 +1,12 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
 import { Platform } from 'react-native';
 
 import HomeScreen from '../../features/home/screens/HomeScreen';
 import ServicesScreen from '../../features/services/screens/ServicesScreen';
 import RideHistoryScreen from '../../features/rides/screens/RideHistoryScreen';
 import ProfileScreen from '../../features/profile/screens/ProfileScreen';
+import { AnimatedTabIcon } from '../../components/animations/MotionPrimitives';
 
 const Tab = createBottomTabNavigator();
 
@@ -17,7 +17,7 @@ export default function MainTabsNavigator() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarHideOnKeyboard: true,
-        tabBarIcon: ({ focused, color, size }) => {
+        tabBarIcon: ({ focused, color }) => {
           let iconName: any = 'home';
 
           if (route.name === 'Home') {
@@ -30,14 +30,22 @@ export default function MainTabsNavigator() {
             iconName = focused ? 'person' : 'person-outline';
           }
 
-          return <Ionicons name={iconName} size={focused ? 24 : 22} color={color} />;
+          return (
+            <AnimatedTabIcon
+              name={iconName}
+              focused={focused}
+              size={focused ? 24 : 22}
+              color={color}
+              accentColor="#F97316"
+            />
+          );
         },
-        tabBarActiveTintColor: '#f72585',
-        tabBarInactiveTintColor: '#888888',
+        tabBarActiveTintColor: '#F97316',
+        tabBarInactiveTintColor: '#9CA3AF',
         tabBarStyle: {
-          backgroundColor: '#ffffff',
+          backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
-          borderTopColor: '#f0f0f0',
+          borderTopColor: '#FFEDD5',
           height: Platform.OS === 'ios' ? 84 : 64,
           paddingTop: 8,
           paddingBottom: Platform.OS === 'ios' ? 24 : 8,

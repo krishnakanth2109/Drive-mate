@@ -14,6 +14,7 @@ import { useRider } from '../../context/RiderContext';
 import RiderWebMapView from '../../components/RiderWebMapView';
 import GeofenceArrivalCard from '../../components/GeofenceArrivalCard';
 import { evaluateDriverGeofence } from '../../utils/geofence';
+import { AnimatedPressable, PulseBadge, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function DropNavigationScreen({ navigation }: any) {
   const {
@@ -134,19 +135,21 @@ export default function DropNavigationScreen({ navigation }: any) {
           style={StyleSheet.absoluteFill}
         />
 
-        <TouchableOpacity style={styles.externalMapsBtn} onPress={handleOpenExternalMaps}>
+        <AnimatedPressable style={styles.externalMapsBtn} onPress={handleOpenExternalMaps}>
           <Ionicons name="navigate-outline" size={16} color="#fff" />
           <Text style={styles.externalMapsText}>Google Maps</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
 
       {/* Top Floating Bar */}
-      <View style={styles.overlayHeader}>
-        <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.goBack()}>
+      <StaggerItem index={0} style={styles.overlayHeader}>
+        <AnimatedPressable style={styles.closeBtn} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
+        </AnimatedPressable>
         <View style={styles.instructionBox}>
-          <Ionicons name="flag" size={24} color="#fff" />
+          <PulseBadge active={!isDropArrived}>
+            <Ionicons name="flag" size={24} color="#fff" />
+          </PulseBadge>
           <View style={{ marginLeft: 10, flex: 1 }}>
             <Text style={styles.instructionText}>
               {isDropArrived ? 'Reached Destination' : 'En route to Drop Location'}
@@ -156,10 +159,10 @@ export default function DropNavigationScreen({ navigation }: any) {
             </Text>
           </View>
         </View>
-      </View>
+      </StaggerItem>
 
       {/* Bottom Fare, Geofence & Action Bar */}
-      <View style={styles.bottomBar}>
+      <StaggerItem index={1} style={styles.bottomBar}>
         <View style={styles.customerRow}>
           <View style={styles.avatar}>
             <Ionicons name="person" size={20} color="#fff" />
@@ -170,12 +173,12 @@ export default function DropNavigationScreen({ navigation }: any) {
               {activeRide?.paymentMethod || 'Wallet / Cash'} • ₹{fare}
             </Text>
           </View>
-          <TouchableOpacity style={styles.contactBtn} onPress={handleChatCustomer}>
+          <AnimatedPressable style={styles.contactBtn} onPress={handleChatCustomer}>
             <Ionicons name="chatbubble-ellipses" size={18} color="#2196F3" />
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.contactBtn, styles.callBtn]} onPress={handleCallCustomer}>
+          </AnimatedPressable>
+          <AnimatedPressable style={[styles.contactBtn, styles.callBtn]} onPress={handleCallCustomer}>
             <Ionicons name="call" size={18} color="#4CAF50" />
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         {isDropArrived ? (
@@ -191,7 +194,7 @@ export default function DropNavigationScreen({ navigation }: any) {
                 <Text style={styles.fareLabel}>Collect Fare</Text>
                 <Text style={styles.fareValue}>₹{fare}</Text>
               </View>
-              <TouchableOpacity
+              <AnimatedPressable
                 style={styles.endBtn}
                 onPress={handleEndTrip}
                 disabled={completing}
@@ -204,7 +207,7 @@ export default function DropNavigationScreen({ navigation }: any) {
                     <Text style={styles.endBtnText}>End Trip</Text>
                   </>
                 )}
-              </TouchableOpacity>
+              </AnimatedPressable>
             </View>
           </>
         ) : (
@@ -217,7 +220,7 @@ export default function DropNavigationScreen({ navigation }: any) {
             variant="dark"
           />
         )}
-      </View>
+      </StaggerItem>
     </View>
   );
 }

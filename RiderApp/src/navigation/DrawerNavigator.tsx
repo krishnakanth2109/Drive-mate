@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { createDrawerNavigator, DrawerContentScrollView, DrawerItemList, DrawerItem } from '@react-navigation/drawer';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Clipboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -16,6 +16,7 @@ import PerformanceScreen from '../screens/Account/PerformanceScreen';
 import GoToAreaScreen from '../screens/MainDashboard/GoToAreaScreen';
 import NotificationsScreen from '../screens/Notifications/Notifications';
 import { useRider } from '../context/RiderContext';
+import { AnimatedPressable, PulseBadge, StaggerItem } from '../components/animations/MotionPrimitives';
 import { riderService } from '../services/riderService';
 import { RiderProfile, VehicleInfo } from '../services/types';
 
@@ -77,6 +78,16 @@ function CustomDrawerContent(props: any) {
   const ratingDisplay = profile?.rating ? Number(profile.rating).toFixed(1) : '—';
   const todayEarningsDisplay = profile?.todayEarnings !== undefined ? `₹${profile.todayEarnings}` : '₹0';
   const totalRidesDisplay = profile?.totalRides ?? 0;
+  const driverIdDisplay =
+    profile?.driverCode ||
+    (profile?._id || (profile as any)?.id
+      ? `DRV-${String(profile?._id || (profile as any)?.id).slice(-6).toUpperCase()}`
+      : 'PENDING');
+
+  const handleCopyDriverId = () => {
+    Clipboard.setString(driverIdDisplay);
+    Alert.alert('Driver ID Copied', `Driver ID ${driverIdDisplay} copied to clipboard.`);
+  };
 
   const handleLogoutPress = () => {
     Alert.alert(
@@ -124,43 +135,50 @@ function CustomDrawerContent(props: any) {
         showsVerticalScrollIndicator={false}
       >
         {/* 2. Dynamic Driver Profile Hero Card */}
-        <View style={styles.profileHeroCard}>
-          <View style={styles.avatarRow}>
-            <View style={styles.avatarContainer}>
-              <Text style={styles.avatarInitials}>{nameInitials}</Text>
-              <View style={[styles.avatarStatusBadge, isOnline ? styles.badgeOnline : styles.badgeOffline]}>
-                <Ionicons name={isOnline ? "checkmark" : "power"} size={10} color="#fff" />
+        <StaggerItem index={0}>
+          <View style={styles.profileHeroCard}>
+            <View style={styles.avatarRow}>
+              <View style={styles.avatarContainer}>
+                <Text style={styles.avatarInitials}>{nameInitials}</Text>
+                <View style={[styles.avatarStatusBadge, isOnline ? styles.badgeOnline : styles.badgeOffline]}>
+                  <Ionicons name={isOnline ? "checkmark" : "power"} size={10} color="#fff" />
+                </View>
+              </View>
+
+              <View style={styles.profileTextWrapper}>
+                <View style={styles.nameRow}>
+                  <Text style={styles.driverName} numberOfLines={1}>{driverName}</Text>
+                  <Ionicons name="checkmark-circle" size={16} color="#00f2fe" style={{ marginLeft: 4 }} />
+                </View>
+                <Text style={styles.driverPhone} numberOfLines={1}>{driverPhone}</Text>
+                <Text style={styles.vehicleTag} numberOfLines={1}>{vehicleText}</Text>
+                <AnimatedPressable style={styles.driverIdPill} onPress={handleCopyDriverId}>
+                  <Ionicons name="id-card-outline" size={12} color="#f72585" />
+                  <Text style={styles.driverIdPillText}>ID: {driverIdDisplay}</Text>
+                  <Ionicons name="copy-outline" size={11} color="#94a3b8" />
+                </AnimatedPressable>
               </View>
             </View>
 
-            <View style={styles.profileTextWrapper}>
-              <View style={styles.nameRow}>
-                <Text style={styles.driverName} numberOfLines={1}>{driverName}</Text>
-                <Ionicons name="checkmark-circle" size={16} color="#00f2fe" style={{ marginLeft: 4 }} />
+            {/* Duty Status & One-Tap Switch */}
+            <View style={styles.dutySwitchContainer}>
+              <View style={[styles.dutyPill, isOnline ? styles.dutyPillOnline : styles.dutyPillOffline]}>
+                <PulseBadge active={isOnline}>
+                  <View style={[styles.dutyDot, isOnline ? styles.dotOnline : styles.dotOffline]} />
+                </PulseBadge>
+                <Text style={[styles.dutyStatusText, isOnline ? styles.dutyTextOnline : styles.dutyTextOffline]}>
+                  {isOnline ? 'DUTY ONLINE' : 'DUTY OFFLINE'}
+                </Text>
               </View>
-              <Text style={styles.driverPhone} numberOfLines={1}>{driverPhone}</Text>
-              <Text style={styles.vehicleTag} numberOfLines={1}>{vehicleText}</Text>
-            </View>
-          </View>
 
-          {/* Duty Status & One-Tap Switch */}
-          <View style={styles.dutySwitchContainer}>
-            <View style={[styles.dutyPill, isOnline ? styles.dutyPillOnline : styles.dutyPillOffline]}>
-              <View style={[styles.dutyDot, isOnline ? styles.dotOnline : styles.dotOffline]} />
-              <Text style={[styles.dutyStatusText, isOnline ? styles.dutyTextOnline : styles.dutyTextOffline]}>
-                {isOnline ? 'DUTY ONLINE' : 'DUTY OFFLINE'}
-              </Text>
+              <AnimatedPressable 
+                style={[styles.dutyToggleBtn, isOnline ? styles.btnGoOffline : styles.btnGoOnline]}
+                onPress={toggleOnline}
+              >
+                <Ionicons name={isOnline ? "pause" : "flash"} size={13} color="#fff" style={{ marginRight: 4 }} />
+                <Text style={styles.dutyToggleBtnText}>{isOnline ? 'Go Offline' : 'Go Online'}</Text>
+              </AnimatedPressable>
             </View>
-
-            <TouchableOpacity 
-              style={[styles.dutyToggleBtn, isOnline ? styles.btnGoOffline : styles.btnGoOnline]}
-              onPress={toggleOnline}
-              activeOpacity={0.8}
-            >
-              <Ionicons name={isOnline ? "pause" : "flash"} size={13} color="#fff" style={{ marginRight: 4 }} />
-              <Text style={styles.dutyToggleBtnText}>{isOnline ? 'Go Offline' : 'Go Online'}</Text>
-            </TouchableOpacity>
-          </View>
 
           {/* Driver Metrics Summary Bar */}
           <View style={styles.metricsBar}>
@@ -187,6 +205,7 @@ function CustomDrawerContent(props: any) {
             </View>
           </View>
         </View>
+        </StaggerItem>
 
         {/* 3. Navigation Items */}
         <View style={styles.drawerItemsWrapper}>
@@ -197,17 +216,16 @@ function CustomDrawerContent(props: any) {
 
       {/* 4. Footer Section */}
       <View style={styles.footerSection}>
-        <TouchableOpacity 
+        <AnimatedPressable 
           style={styles.logoutButton}
           onPress={handleLogoutPress}
-          activeOpacity={0.7}
         >
           <View style={styles.logoutIconCircle}>
             <Ionicons name="log-out-outline" size={18} color="#ef4444" />
           </View>
           <Text style={styles.logoutText}>Logout Session</Text>
           <Ionicons name="chevron-forward" size={16} color="#ef4444" style={{ marginLeft: 'auto' }} />
-        </TouchableOpacity>
+        </AnimatedPressable>
 
         <View style={styles.appVersionRow}>
           <Ionicons name="shield-checkmark" size={13} color="#10b981" />
@@ -462,6 +480,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 3,
     letterSpacing: 0.5,
+  },
+  driverIdPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    marginTop: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: 'rgba(247, 37, 133, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(247, 37, 133, 0.4)',
+  },
+  driverIdPillText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6,
   },
   dutySwitchContainer: {
     flexDirection: 'row',

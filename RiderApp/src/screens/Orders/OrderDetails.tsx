@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { Ride } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function OrderDetailsScreen({ navigation, route }: any) {
   const initialRide: Ride | null = route?.params?.ride || null;
@@ -36,11 +37,11 @@ export default function OrderDetailsScreen({ navigation, route }: any) {
   const waitCharges = Number(ride?.waitCharges ?? 0);
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <AnimatedPressable style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
+        </AnimatedPressable>
         <Text style={styles.headerTitle}>
           Order {ride?._id ? `#${ride._id.slice(-6).toUpperCase()}` : ''}
         </Text>
@@ -53,63 +54,71 @@ export default function OrderDetailsScreen({ navigation, route }: any) {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.statusCard}>
-            <Text style={[styles.statusText, { color: isCompleted ? '#4CAF50' : '#f72585' }]}>
-              {ride?.status ? ride.status.toUpperCase() : 'COMPLETED'}
-            </Text>
-            <Text style={styles.dateText}>{dateFormatted}</Text>
-          </View>
+          <StaggerItem index={0}>
+            <View style={styles.statusCard}>
+              <Text style={[styles.statusText, { color: isCompleted ? '#4CAF50' : '#f72585' }]}>
+                {ride?.status ? ride.status.toUpperCase() : 'COMPLETED'}
+              </Text>
+              <Text style={styles.dateText}>{dateFormatted}</Text>
+            </View>
+          </StaggerItem>
 
-          <View style={styles.routeCard}>
-            <View style={styles.routePoint}>
-              <Ionicons name="radio-button-on" size={16} color="#4CAF50" />
-              <Text style={styles.pointText}>{ride?.pickup?.address || 'Pickup Location'}</Text>
-            </View>
-            <View style={styles.routeLine} />
-            <View style={styles.routePoint}>
-              <Ionicons name="location" size={16} color="#f72585" />
-              <Text style={styles.pointText}>{ride?.drop?.address || 'Dropoff Location'}</Text>
-            </View>
-          </View>
-
-          <View style={styles.earningsCard}>
-            <Text style={styles.earningsTitle}>Trip Earnings & Fare</Text>
-            
-            <View style={styles.earningsRow}>
-              <Text style={styles.earningsLabel}>Vehicle Type</Text>
-              <Text style={styles.earningsValue}>{ride?.vehicleType ? ride.vehicleType.toUpperCase() : 'BIKE'}</Text>
-            </View>
-            <View style={styles.earningsRow}>
-              <Text style={styles.earningsLabel}>Distance ({distance})</Text>
-              <Text style={styles.earningsValue}>₹{Math.round(fare * 0.7)}</Text>
-            </View>
-            <View style={styles.earningsRow}>
-              <Text style={styles.earningsLabel}>Duration ({duration})</Text>
-              <Text style={styles.earningsValue}>₹{Math.round(fare * 0.3)}</Text>
-            </View>
-            {waitCharges > 0 && (
-              <View style={styles.earningsRow}>
-                <Text style={styles.earningsLabel}>Waiting Charges</Text>
-                <Text style={styles.earningsValue}>+₹{waitCharges}</Text>
+          <StaggerItem index={1}>
+            <View style={styles.routeCard}>
+              <View style={styles.routePoint}>
+                <Ionicons name="radio-button-on" size={16} color="#4CAF50" />
+                <Text style={styles.pointText}>{ride?.pickup?.address || 'Pickup Location'}</Text>
               </View>
-            )}
-            <View style={styles.divider} />
-            <View style={styles.earningsRow}>
-              <Text style={styles.totalLabel}>Total Payout</Text>
-              <Text style={styles.totalValue}>₹{fare}</Text>
+              <View style={styles.routeLine} />
+              <View style={styles.routePoint}>
+                <Ionicons name="location" size={16} color="#f72585" />
+                <Text style={styles.pointText}>{ride?.drop?.address || 'Dropoff Location'}</Text>
+              </View>
             </View>
-          </View>
+          </StaggerItem>
 
-          <TouchableOpacity
-            style={styles.helpBtn}
-            onPress={() => navigation.navigate('RaiseTicket', { rideId: ride?._id, type: 'fare_issue' })}
-          >
-            <Ionicons name="help-circle-outline" size={20} color="#f72585" />
-            <Text style={styles.helpText}>Get help with this trip</Text>
-          </TouchableOpacity>
+          <StaggerItem index={2}>
+            <View style={styles.earningsCard}>
+              <Text style={styles.earningsTitle}>Trip Earnings & Fare</Text>
+              
+              <View style={styles.earningsRow}>
+                <Text style={styles.earningsLabel}>Vehicle Type</Text>
+                <Text style={styles.earningsValue}>{ride?.vehicleType ? ride.vehicleType.toUpperCase() : 'BIKE'}</Text>
+              </View>
+              <View style={styles.earningsRow}>
+                <Text style={styles.earningsLabel}>Distance ({distance})</Text>
+                <Text style={styles.earningsValue}>₹{Math.round(fare * 0.7)}</Text>
+              </View>
+              <View style={styles.earningsRow}>
+                <Text style={styles.earningsLabel}>Duration ({duration})</Text>
+                <Text style={styles.earningsValue}>₹{Math.round(fare * 0.3)}</Text>
+              </View>
+              {waitCharges > 0 && (
+                <View style={styles.earningsRow}>
+                  <Text style={styles.earningsLabel}>Waiting Charges</Text>
+                  <Text style={styles.earningsValue}>+₹{waitCharges}</Text>
+                </View>
+              )}
+              <View style={styles.divider} />
+              <View style={styles.earningsRow}>
+                <Text style={styles.totalLabel}>Total Payout</Text>
+                <Text style={styles.totalValue}>₹{fare}</Text>
+              </View>
+            </View>
+          </StaggerItem>
+
+          <StaggerItem index={3}>
+            <AnimatedPressable
+              style={styles.helpBtn}
+              onPress={() => navigation.navigate('RaiseTicket', { rideId: ride?._id, type: 'fare_issue' })}
+            >
+              <Ionicons name="help-circle-outline" size={20} color="#f72585" />
+              <Text style={styles.helpText}>Get help with this trip</Text>
+            </AnimatedPressable>
+          </StaggerItem>
         </ScrollView>
       )}
-    </View>
+    </AnimatedScreen>
   );
 }
 

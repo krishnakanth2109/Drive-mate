@@ -43,7 +43,7 @@ export default function FareEstimateCard({ vehicleType, eta, price, originalPric
         <Ionicons 
           name={selected ? "radio-button-on" : "radio-button-off"} 
           size={24} 
-          color={selected ? "#f72585" : "#ccc"} 
+          color={selected ? "#F97316" : "#ccc"} 
         />
       </View>
     </TouchableOpacity>
@@ -67,8 +67,8 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   selectedContainer: {
-    borderColor: '#f72585',
-    backgroundColor: '#fff0f6',
+    borderColor: '#F97316',
+    backgroundColor: '#FFF7ED',
   },
   imageContainer: {
     width: 60,

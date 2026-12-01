@@ -229,7 +229,7 @@ export default function InRideSupportModal({
               </View>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <Ionicons name="close" size={22} color="#ffffff" />
+              <Ionicons name="close" size={22} color="#1C1917" />
             </TouchableOpacity>
           </View>
 
@@ -238,7 +238,7 @@ export default function InRideSupportModal({
             <View style={styles.waitTimeCard}>
               <View style={styles.waitHeaderRow}>
                 <View style={styles.waitIconWrap}>
-                  <Ionicons name="timer" size={20} color="#ffb703" />
+                  <Ionicons name="timer" size={20} color="#EA580C" />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.waitCardTitle}>Wait Time & Arrival Guidance</Text>
@@ -264,10 +264,10 @@ export default function InRideSupportModal({
                 </TouchableOpacity>
                 {driverPhone ? (
                   <TouchableOpacity
-                    style={[styles.waitActionChip, { backgroundColor: '#10b981' }]}
+                    style={[styles.waitActionChip, { backgroundColor: '#10b981', borderColor: '#10b981' }]}
                     onPress={handleCallDriver}
                   >
-                    <Text style={styles.waitActionChipText}>📞 Call Driver</Text>
+                    <Text style={[styles.waitActionChipText, { color: '#ffffff' }]}>📞 Call Driver</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -299,13 +299,13 @@ export default function InRideSupportModal({
                     <View
                       style={[
                         styles.issueIconCircle,
-                        item.priority === 'urgent' && { backgroundColor: 'rgba(239, 68, 68, 0.2)' },
+                        item.priority === 'urgent' && { backgroundColor: '#FEE2E2' },
                       ]}
                     >
                       <Ionicons
                         name={item.icon as any}
                         size={20}
-                        color={item.priority === 'urgent' ? '#ef4444' : '#a855f7'}
+                        color={item.priority === 'urgent' ? '#dc2626' : '#F97316'}
                       />
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
@@ -317,7 +317,7 @@ export default function InRideSupportModal({
                     <Ionicons
                       name={isSelected ? 'chevron-up' : 'chevron-down'}
                       size={18}
-                      color="#9ca3af"
+                      color="#78716C"
                     />
                   </TouchableOpacity>
 
@@ -325,7 +325,7 @@ export default function InRideSupportModal({
                   {isSelected && (
                     <View style={styles.issueBody}>
                       <View style={styles.solutionBox}>
-                        <Ionicons name="information-circle" size={16} color="#38bdf8" />
+                        <Ionicons name="information-circle" size={16} color="#EA580C" />
                         <Text style={styles.solutionText}>{item.solution}</Text>
                       </View>
 
@@ -381,13 +381,13 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContainer: {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: '90%',
     paddingBottom: 24,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: '#FED7AA',
   },
   header: {
     flexDirection: 'row',
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    borderBottomColor: '#FFEDD5',
   },
   headerBadgeRow: {
     flexDirection: 'row',
@@ -413,43 +413,45 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#10b981',
+    color: '#059669',
     letterSpacing: 0.8,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#ffffff',
+    color: '#1C1917',
   },
   rideIdChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(168, 85, 247, 0.15)',
+    backgroundColor: '#FFF7ED',
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 8,
     marginTop: 6,
     borderWidth: 1,
-    borderColor: 'rgba(168, 85, 247, 0.3)',
+    borderColor: '#FED7AA',
   },
   rideIdChipLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#c084fc',
+    color: '#EA580C',
     marginRight: 4,
   },
   rideIdChipValue: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#f3e8ff',
+    color: '#9A3412',
     letterSpacing: 0.5,
   },
   closeBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -458,11 +460,11 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   waitTimeCard: {
-    backgroundColor: 'rgba(255, 183, 3, 0.08)',
+    backgroundColor: '#FFF7ED',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 183, 3, 0.25)',
+    borderColor: '#FED7AA',
     marginBottom: 20,
   },
   waitHeaderRow: {
@@ -473,24 +475,24 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(255, 183, 3, 0.15)',
+    backgroundColor: '#FFEDD5',
     justifyContent: 'center',
     alignItems: 'center',
   },
   waitCardTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ffb703',
+    color: '#C2410C',
   },
   waitCardSub: {
     fontSize: 12,
-    color: '#cbd5e1',
+    color: '#57534E',
     marginTop: 2,
   },
   waitActionLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#94a3b8',
+    color: '#78716C',
     marginTop: 12,
     marginBottom: 8,
   },
@@ -500,7 +502,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   waitActionChip: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
@@ -508,7 +512,7 @@ const styles = StyleSheet.create({
   waitActionChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#ffffff',
+    color: '#1C1917',
   },
   sectionHeader: {
     marginBottom: 12,
@@ -516,27 +520,27 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#1C1917',
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: '#94a3b8',
+    color: '#57534E',
     marginTop: 2,
   },
   issueCard: {
-    backgroundColor: '#1e293b',
+    backgroundColor: '#FFFDF9',
     borderRadius: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: '#FFEDD5',
     overflow: 'hidden',
   },
   issueCardActive: {
-    borderColor: 'rgba(168, 85, 247, 0.4)',
-    backgroundColor: '#1e293b',
+    borderColor: '#F97316',
+    backgroundColor: '#FFFFFF',
   },
   issueCardUrgent: {
-    borderColor: 'rgba(239, 68, 68, 0.35)',
+    borderColor: '#FCA5A5',
   },
   issueHeader: {
     flexDirection: 'row',
@@ -547,40 +551,40 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: 'rgba(168, 85, 247, 0.15)',
+    backgroundColor: '#FFF7ED',
     justifyContent: 'center',
     alignItems: 'center',
   },
   issueTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#1C1917',
   },
   issueDesc: {
     fontSize: 12,
-    color: '#94a3b8',
+    color: '#57534E',
     marginTop: 2,
   },
   issueBody: {
     paddingHorizontal: 14,
     paddingBottom: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.05)',
+    borderTopColor: '#FFEDD5',
   },
   solutionBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: 'rgba(56, 189, 248, 0.08)',
+    backgroundColor: '#FFF7ED',
     borderRadius: 10,
     padding: 10,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.2)',
+    borderColor: '#FED7AA',
   },
   solutionText: {
     flex: 1,
     fontSize: 12,
-    color: '#bae6fd',
+    color: '#9A3412',
     marginLeft: 8,
     lineHeight: 17,
   },
@@ -588,7 +592,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   submitTicketBtn: {
-    backgroundColor: '#8b5cf6',
+    backgroundColor: '#F97316',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -607,11 +611,11 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    borderTopColor: '#FFEDD5',
   },
   callSupportBtn: {
     flex: 2,
-    backgroundColor: '#059669',
+    backgroundColor: '#F97316',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

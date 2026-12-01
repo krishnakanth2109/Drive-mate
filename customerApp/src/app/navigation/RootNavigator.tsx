@@ -4,12 +4,13 @@ import SplashScreen from '../../features/splash/SplashScreen';
 import OnboardingScreen from '../../features/onboarding/OnboardingScreen';
 import AuthNavigator from './AuthNavigator';
 import MainNavigator from './MainNavigator';
+import { liftFadeScreenOptions } from '../../components/animations/MotionPrimitives';
 
 const Stack = createStackNavigator();
 
 export default function RootNavigator() {
   return (
-    <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName="Splash" screenOptions={liftFadeScreenOptions}>
       <Stack.Screen name="Splash" component={SplashScreen} />
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       <Stack.Screen name="Auth" component={AuthNavigator} />

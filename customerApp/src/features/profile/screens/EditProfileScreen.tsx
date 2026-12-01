@@ -21,6 +21,11 @@ import { useNavigation } from '@react-navigation/native';
 import { profileService } from '../services/profileService';
 import { useCustomer } from '../../../context/CustomerContext';
 import { extractApiErrorMessage, resolveAssetUrl } from '../../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([
@@ -307,7 +312,7 @@ export default function EditProfileScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#f72585" />
+          <ActivityIndicator size="large" color="#F97316" />
         </View>
       ) : error ? (
         <View style={styles.center}>
@@ -317,8 +322,9 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
         </View>
       ) : (
+        <AnimatedScreen style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.form}>
-          <View style={styles.avatarSection}>
+          <StaggerItem index={0} style={styles.avatarSection}>
             <TouchableOpacity
               onPress={() => setPickerSheetVisible(true)}
               style={styles.avatarTapArea}
@@ -356,8 +362,9 @@ export default function EditProfileScreen() {
                 </TouchableOpacity>
               ) : null}
             </View>
-          </View>
+          </StaggerItem>
 
+          <StaggerItem index={1}>
           <Text style={styles.label}>Full Name</Text>
           <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Full Name" />
 
@@ -388,7 +395,7 @@ export default function EditProfileScreen() {
             placeholder="Profession"
           />
 
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.btn, saving && { opacity: 0.6 }]}
             onPress={handleSave}
             disabled={saving}
@@ -398,8 +405,10 @@ export default function EditProfileScreen() {
             ) : (
               <Text style={styles.btnText}>Save Changes</Text>
             )}
-          </TouchableOpacity>
+          </AnimatedPressable>
+          </StaggerItem>
         </ScrollView>
+        </AnimatedScreen>
       )}
 
       {/* Photo Source Selection Modal */}
@@ -459,7 +468,7 @@ export default function EditProfileScreen() {
             ) : null}
             {uploadingPhoto ? (
               <View style={styles.progressWrap}>
-                <ActivityIndicator size="small" color="#f72585" />
+                <ActivityIndicator size="small" color="#F97316" />
                 <Text style={styles.progressText}>
                   Uploading photo{uploadProgress > 0 ? ` (${uploadProgress}%)` : '...'}
                 </Text>
@@ -499,7 +508,7 @@ export default function EditProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8f9fa', paddingTop: Platform.OS === 'android' ? 36 : 0 },
+  container: { flex: 1, backgroundColor: '#FFFDF9', paddingTop: Platform.OS === 'android' ? 36 : 0 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -507,10 +516,10 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#FFEDD5',
   },
   backBtn: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1a1a2e' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1C1917' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   errText: { color: '#ef4444', marginBottom: 14, textAlign: 'center' },
   form: { padding: 20, paddingBottom: 40 },
@@ -527,9 +536,9 @@ const styles = StyleSheet.create({
     width: 104,
     height: 104,
     borderRadius: 52,
-    backgroundColor: '#fff1f5',
+    backgroundColor: '#FFF7ED',
     borderWidth: 3,
-    borderColor: '#f72585',
+    borderColor: '#F97316',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -541,7 +550,7 @@ const styles = StyleSheet.create({
   avatarInitial: {
     fontSize: 38,
     fontWeight: '800',
-    color: '#f72585',
+    color: '#F97316',
   },
   cameraFab: {
     position: 'absolute',
@@ -550,7 +559,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     borderWidth: 3,
     borderColor: '#fff',
     justifyContent: 'center',
@@ -565,12 +574,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: '#fdf2f8',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: '#fbcfe8',
+    borderColor: '#FED7AA',
   },
   changePhotoText: {
-    color: '#db2777',
+    color: '#EA580C',
     fontWeight: '700',
     fontSize: 13,
   },
@@ -579,19 +588,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 13,
   },
-  label: { fontSize: 13, fontWeight: '600', color: '#475569', marginBottom: 6, marginTop: 14 },
+  label: { fontSize: 13, fontWeight: '600', color: '#57534E', marginBottom: 6, marginTop: 14 },
   input: {
     backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
     borderRadius: 12,
     padding: 14,
     fontSize: 15,
-    color: '#0f172a',
+    color: '#1C1917',
   },
   btn: {
     marginTop: 26,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingVertical: 15,
     borderRadius: 12,
     alignItems: 'center',
@@ -665,12 +674,12 @@ const styles = StyleSheet.create({
     height: 176,
     borderRadius: 88,
     borderWidth: 3,
-    borderColor: '#f72585',
+    borderColor: '#F97316',
     marginBottom: 14,
   },
   previewHint: {
     fontSize: 12,
-    color: '#64748b',
+    color: '#78716C',
     marginBottom: 18,
   },
   progressWrap: {
@@ -682,7 +691,7 @@ const styles = StyleSheet.create({
   progressText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#db2777',
+    color: '#EA580C',
   },
   previewButtons: {
     flexDirection: 'row',
@@ -696,10 +705,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   previewCancelBtn: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#FFF7ED',
   },
   previewConfirmBtn: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
   },
   previewCancelText: {
     color: '#334155',

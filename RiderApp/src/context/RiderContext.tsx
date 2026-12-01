@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, socket, connectSocket } from '../services/api';
-import { Ride } from '../services/types';
+import { Ride, RiderProfile } from '../services/types';
 import { DriverGpsSnapshot, evaluateDriverGeofence } from '../utils/geofence';
 
 export interface RiderSurgeHotZone {
@@ -34,6 +34,8 @@ export interface RiderSurgeStatus {
 
 interface RiderContextType {
   isOnline: boolean;
+  driverCode: string | null;
+  riderProfile: RiderProfile | null;
   location: any;
   driverGps: DriverGpsSnapshot | null;
   isArrivalSubmitting: boolean;
@@ -41,6 +43,7 @@ interface RiderContextType {
   incomingRequest: Ride | null;
   activeRide: Ride | null;
   surgeStatus: RiderSurgeStatus | null;
+  refreshRiderProfile: () => Promise<RiderProfile | null>;
   refreshSurgeStatus: () => Promise<RiderSurgeStatus | null>;
   refreshCurrentGps: () => Promise<DriverGpsSnapshot | null>;
   setActiveRide: (ride: Ride | null) => void;
@@ -59,6 +62,8 @@ const RiderContext = createContext<RiderContextType>({} as RiderContextType);
 
 export const RiderProvider = ({ children }: { children: React.ReactNode }) => {
   const [isOnline, setIsOnline] = useState(false);
+  const [riderProfile, setRiderProfile] = useState<RiderProfile | null>(null);
+  const [driverCode, setDriverCode] = useState<string | null>(null);
   const [location, setLocation] = useState<any>(null);
   const [driverGps, setDriverGps] = useState<DriverGpsSnapshot | null>(null);
   const [isArrivalSubmitting, setIsArrivalSubmitting] = useState(false);
@@ -517,7 +522,44 @@ export const RiderProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const refreshRiderProfile = async (): Promise<RiderProfile | null> => {
+    try {
+      const cached = (await AsyncStorage.getItem('rider')) || (await AsyncStorage.getItem('user'));
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed && (parsed._id || parsed.id)) {
+            setRiderProfile(parsed);
+            const fallbackCode =
+              parsed.driverCode || `DRV-${String(parsed._id || parsed.id).slice(-6).toUpperCase()}`;
+            setDriverCode(fallbackCode);
+          }
+        } catch {}
+      }
+
+      const token = await AsyncStorage.getItem('token');
+      if (!token) return null;
+
+      const res: any = await api.get('/rider/profile');
+      const liveProfile = res?.data?._id || res?.data?.id ? res.data : res;
+      if (liveProfile && (liveProfile._id || liveProfile.id)) {
+        const code =
+          liveProfile.driverCode ||
+          `DRV-${String(liveProfile._id || liveProfile.id).slice(-6).toUpperCase()}`;
+        const hydrated = { ...liveProfile, driverCode: code };
+        setRiderProfile(hydrated);
+        setDriverCode(code);
+        await AsyncStorage.setItem('rider', JSON.stringify(hydrated));
+        return hydrated;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
   useEffect(() => {
+    refreshRiderProfile();
     refreshActiveRide();
     refreshSurgeStatus();
   }, []);
@@ -572,6 +614,8 @@ export const RiderProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logout = async (nav: any) => {
       setIsOnline(false);
+      setRiderProfile(null);
+      setDriverCode(null);
       // Clear session auth tokens but keep saved credentials if Remember Me was selected
       await AsyncStorage.multiRemove(['token', 'userId', 'user', 'rider']);
       socket.disconnect();
@@ -586,8 +630,8 @@ export const RiderProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <RiderContext.Provider value={{
-      isOnline, location, driverGps, isArrivalSubmitting, googleMapsKey, incomingRequest, activeRide,
-      surgeStatus, refreshSurgeStatus, refreshCurrentGps,
+      isOnline, driverCode, riderProfile, location, driverGps, isArrivalSubmitting, googleMapsKey, incomingRequest, activeRide,
+      surgeStatus, refreshRiderProfile, refreshSurgeStatus, refreshCurrentGps,
       setActiveRide, refreshActiveRide,
       toggleOnline, acceptRide, rejectRide, arriveAtPickup, arriveAtDrop, startRide, completeRide, logout
     }}>

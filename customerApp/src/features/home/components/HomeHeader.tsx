@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SurgeStatus } from '../../../context/CustomerContext';
+import { PulseBadge, StaggerItem } from '../../../components/animations/MotionPrimitives';
 
 interface Props {
   firstName: string;
@@ -54,9 +55,9 @@ export default function HomeHeader({
   const locality = currentAddress ? currentAddress.split(',')[0].trim() : 'Detecting GPS...';
 
   return (
-    <View style={styles.wrapper} pointerEvents="box-none">
+    <StaggerItem index={0} offsetY={-12} style={styles.wrapper}>
       {/* Row 1: Brand + Greeting + Action Pills */}
-      <View style={styles.topRow}>
+      <View style={styles.topRow} pointerEvents="box-none">
         <TouchableOpacity
           style={styles.brandGreetingCard}
           onPress={onOpenSurgeModal}
@@ -70,7 +71,9 @@ export default function HomeHeader({
               {getGreeting()}, {firstName}
             </Text>
             <View style={styles.locationMicroRow}>
-              <View style={styles.liveDot} />
+              <PulseBadge maxScale={1.35} duration={950}>
+                <View style={styles.liveDot} />
+              </PulseBadge>
               <Text style={styles.localityText} numberOfLines={1}>
                 {locality}
               </Text>
@@ -86,7 +89,7 @@ export default function HomeHeader({
             activeOpacity={0.85}
             accessibilityLabel="Open Wallet"
           >
-            <Ionicons name="wallet" size={14} color="#f72585" />
+            <Ionicons name="wallet" size={14} color="#F97316" />
             <Text style={styles.walletText}>₹{Math.max(0, walletBalance).toFixed(0)}</Text>
           </TouchableOpacity>
 
@@ -129,16 +132,20 @@ export default function HomeHeader({
               <Ionicons
                 name={isSurgeActive ? 'flame' : 'pulse'}
                 size={12}
-                color={isSurgeActive ? '#fb7185' : '#34d399'}
+                color={isSurgeActive ? '#FFFFFF' : '#EA580C'}
               />
             </View>
           )}
-          <Text style={styles.surgePillText} numberOfLines={1}>
+          <Text style={[styles.surgePillText, !isSurgeActive && { color: '#1C1917' }]} numberOfLines={1}>
             {isSurgeActive
               ? `${multiplierLabel} Surge • ${surgeStatus?.trafficLevel || 'High'} Traffic`
               : `${surgeStatus?.trafficLevel || 'Smooth'} Traffic • ${driversCount} nearby`}
           </Text>
-          <Ionicons name="chevron-forward" size={13} color="rgba(255,255,255,0.75)" />
+          <Ionicons
+            name="chevron-forward"
+            size={13}
+            color={isSurgeActive ? 'rgba(255,255,255,0.85)' : '#EA580C'}
+          />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -157,7 +164,7 @@ export default function HomeHeader({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </StaggerItem>
   );
 }
 
@@ -197,7 +204,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -273,14 +280,14 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#111827',
+    backgroundColor: '#F97316',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: '#ffffff',
-    shadowColor: '#000',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 5,
   },
@@ -305,19 +312,19 @@ const styles = StyleSheet.create({
     gap: 7,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.12,
     shadowRadius: 8,
     elevation: 5,
   },
   surgePillNormal: {
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
     borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.35)',
+    borderColor: '#FED7AA',
   },
   surgePillHot: {
-    backgroundColor: 'rgba(24, 15, 38, 0.94)',
+    backgroundColor: '#EA580C',
     borderWidth: 1,
-    borderColor: 'rgba(247, 37, 133, 0.55)',
+    borderColor: '#C2410C',
   },
   surgeBadgeDot: {
     width: 20,
@@ -327,10 +334,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dotHot: {
-    backgroundColor: 'rgba(247, 37, 133, 0.22)',
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
   },
   dotCool: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: '#FFF7ED',
   },
   surgePillText: {
     flex: 1,
@@ -347,7 +354,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     gap: 5,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.1,
@@ -355,8 +362,8 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   trafficToggleActive: {
-    backgroundColor: '#2563eb',
-    borderColor: '#1d4ed8',
+    backgroundColor: '#F97316',
+    borderColor: '#EA580C',
   },
   trafficToggleText: {
     fontSize: 11.5,

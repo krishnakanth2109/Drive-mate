@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { riderService } from '../../services/riderService';
 import { RiderIncentivesData } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 type Props = {
   navigation: StackNavigationProp<any, 'QuickActions'>;
@@ -52,11 +53,11 @@ export default function QuickActionsScreen({ navigation }: Props) {
   const topTarget = incentives?.targets?.[0] || incentives?.incentives?.[0];
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <AnimatedPressable style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
+        </AnimatedPressable>
         <Text style={styles.headerTitle}>Quick Actions & Hub</Text>
         <View style={{ width: 40 }} />
       </View>
@@ -66,26 +67,28 @@ export default function QuickActionsScreen({ navigation }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
       >
         <View style={styles.grid}>
-          {actions.map((action) => (
-            <TouchableOpacity
-              key={action.id}
-              style={styles.actionCard}
-              onPress={() => {
-                if (action.route) {
-                  navigation.navigate(action.route);
-                }
-              }}
-            >
-              <View style={[styles.iconContainer, { backgroundColor: `${action.color}20` }]}>
-                <Ionicons name={action.icon as any} size={28} color={action.color} />
-              </View>
-              <Text style={styles.actionTitle}>{action.title}</Text>
-            </TouchableOpacity>
+          {actions.map((action, index) => (
+            <StaggerItem key={action.id} index={index} delayStep={30} style={styles.actionCard}>
+              <AnimatedPressable
+                style={{ alignItems: 'center', width: '100%' }}
+                onPress={() => {
+                  if (action.route) {
+                    navigation.navigate(action.route);
+                  }
+                }}
+              >
+                <View style={[styles.iconContainer, { backgroundColor: `${action.color}20` }]}>
+                  <Ionicons name={action.icon as any} size={28} color={action.color} />
+                </View>
+                <Text style={styles.actionTitle}>{action.title}</Text>
+              </AnimatedPressable>
+            </StaggerItem>
           ))}
         </View>
 
         {/* Live Daily Target / Incentive banner */}
-        <View style={styles.promoCard}>
+        <StaggerItem index={6}>
+          <View style={styles.promoCard}>
           <View style={styles.promoHeaderRow}>
             <Ionicons name="star" size={22} color="#FFD700" />
             <Text style={styles.promoBadge}>
@@ -110,9 +113,10 @@ export default function QuickActionsScreen({ navigation }: Props) {
               />
             </View>
           )}
-        </View>
+          </View>
+        </StaggerItem>
       </ScrollView>
-    </View>
+    </AnimatedScreen>
   );
 }
 

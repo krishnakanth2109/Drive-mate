@@ -41,7 +41,7 @@ export default function SurgeBreakdownModal({
               <Ionicons
                 name={isSurgeActive ? 'flame' : 'checkmark-circle'}
                 size={24}
-                color={isSurgeActive ? '#f72585' : '#10b981'}
+                color={isSurgeActive ? '#F97316' : '#EA580C'}
               />
             </View>
             <View style={{ flex: 1 }}>
@@ -63,17 +63,17 @@ export default function SurgeBreakdownModal({
             {/* 3 Telemetry Metrics */}
             <View style={styles.metricsGrid}>
               <View style={styles.metricBox}>
-                <Ionicons name="people" size={18} color="#f72585" />
+                <Ionicons name="people" size={18} color="#F97316" />
                 <Text style={styles.metricValue}>{surgeStatus?.activeRequestsNearby ?? 0}</Text>
                 <Text style={styles.metricLabel}>User Requests</Text>
               </View>
               <View style={styles.metricBox}>
-                <Ionicons name="bicycle" size={18} color="#10b981" />
+                <Ionicons name="bicycle" size={18} color="#EA580C" />
                 <Text style={styles.metricValue}>{surgeStatus?.availableDriversNearby ?? 0}</Text>
                 <Text style={styles.metricLabel}>Captains Nearby</Text>
               </View>
               <View style={styles.metricBox}>
-                <Ionicons name="speedometer" size={18} color="#f59e0b" />
+                <Ionicons name="speedometer" size={18} color="#F59E0B" />
                 <Text style={styles.metricValue}>{surgeStatus?.trafficLevel || 'Smooth'}</Text>
                 <Text style={styles.metricLabel}>
                   {(surgeStatus?.trafficDelayMinutes || 0) > 0
@@ -155,7 +155,7 @@ export default function SurgeBreakdownModal({
 
             {/* Savings Tip */}
             <View style={styles.tipBox}>
-              <Ionicons name="bulb-outline" size={18} color="#4361ee" />
+              <Ionicons name="bulb-outline" size={18} color="#EA580C" />
               <Text style={styles.tipText}>
                 {isSurgeActive
                   ? 'Tip: Bike & Scooty rides bypass heavy congestion fastest and keep total fare lowest during peak traffic.'
@@ -212,10 +212,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroIconHot: {
-    backgroundColor: 'rgba(247, 37, 133, 0.12)',
+    backgroundColor: '#FFF7ED',
   },
   heroIconCool: {
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: '#FFF7ED',
   },
   titleRow: {
     flexDirection: 'row',
@@ -298,23 +298,23 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   hotVal: {
-    color: '#f72585',
+    color: '#F97316',
   },
   totalRow: {
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#FED7AA',
     marginTop: 6,
     paddingTop: 10,
   },
   totalLabel: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#0f172a',
+    color: '#1C1917',
   },
   totalValue: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#f72585',
+    color: '#F97316',
   },
   zonesSection: {
     marginBottom: 14,
@@ -328,17 +328,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#FFEDD5',
     marginBottom: 8,
   },
   zoneName: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#1C1917',
   },
   zoneMeta: {
     fontSize: 11.5,
-    color: '#64748b',
+    color: '#57534E',
     marginTop: 2,
   },
   zoneBadge: {
@@ -347,41 +347,41 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   zoneBadgeHot: {
-    backgroundColor: 'rgba(247, 37, 133, 0.12)',
+    backgroundColor: '#FFF7ED',
   },
   zoneBadgeNormal: {
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    backgroundColor: '#F0FDF4',
   },
   zoneBadgeText: {
     fontSize: 12,
     fontWeight: '800',
   },
   zoneBadgeTextHot: {
-    color: '#f72585',
+    color: '#EA580C',
   },
   zoneBadgeTextNormal: {
-    color: '#059669',
+    color: '#16A34A',
   },
   tipBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#FFF7ED',
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#dbeafe',
+    borderColor: '#FED7AA',
     marginBottom: 14,
   },
   tipText: {
     flex: 1,
     fontSize: 12.5,
-    color: '#1e3a8a',
+    color: '#9A3412',
     fontWeight: '600',
     lineHeight: 17,
   },
   doneBtn: {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#F97316',
     borderRadius: 16,
     paddingVertical: 15,
     alignItems: 'center',

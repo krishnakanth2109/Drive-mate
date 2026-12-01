@@ -9,6 +9,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { getDistanceFromLatLonInKm } from '../services/locationService.js';
 import { notifyCustomer } from '../services/pushNotificationService.js';
+import { ensureRiderDriverCode, generateUniqueDriverCode } from '../utils/driverCode.js';
 
 const approachingNotifiedRides = new Set<string>();
 
@@ -31,10 +32,12 @@ export const riderRegister = asyncHandler(async (req: AuthenticatedRequest, res:
 
   const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(password, salt);
+  const driverCode = await generateUniqueDriverCode();
 
   const rider = await prisma.rider.create({
     data: {
       id: generateId(),
+      driverCode,
       name,
       email: email.toLowerCase(),
       phone,
@@ -49,7 +52,14 @@ export const riderRegister = asyncHandler(async (req: AuthenticatedRequest, res:
   const payload = { user: { id: rider.id, role: 'rider' } };
   const token = jwt.sign(payload, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '30d' });
 
-  res.status(201).json(new ApiResponse(201, { token, user: rider }, 'Rider registered successfully'));
+  const { password: _, ...riderWithoutPassword } = rider;
+  const clientRider = {
+    ...riderWithoutPassword,
+    _id: rider.id,
+    driverCode: rider.driverCode,
+  };
+
+  res.status(201).json(new ApiResponse(201, { token, user: clientRider }, 'Rider registered successfully'));
 });
 
 export const riderLogin = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -73,16 +83,19 @@ export const riderLogin = asyncHandler(async (req: AuthenticatedRequest, res: Re
   const isMatch = await bcrypt.compare(password, rider.password);
   if (!isMatch) throw new ApiError(400, 'Invalid credentials');
 
-  const payload = { user: { id: rider.id, role: 'rider' } };
+  const riderWithCode = await ensureRiderDriverCode(rider);
+  const payload = { user: { id: riderWithCode.id, role: 'rider' } };
   const token = jwt.sign(payload, process.env.JWT_SECRET || 'fallback_secret', { expiresIn: '30d' });
 
+  const { password: _, ...safeRider } = riderWithCode;
   const clientUser = {
-    ...rider,
-    _id: rider.id,
+    ...safeRider,
+    _id: riderWithCode.id,
+    driverCode: riderWithCode.driverCode,
     currentLocation: {
       type: 'Point',
-      coordinates: [rider.currentLng ?? 0, rider.currentLat ?? 0],
-      heading: rider.heading,
+      coordinates: [riderWithCode.currentLng ?? 0, riderWithCode.currentLat ?? 0],
+      heading: riderWithCode.heading,
     },
   };
 
@@ -284,15 +297,19 @@ export const getNearbyRiders = asyncHandler(async (req: AuthenticatedRequest, re
       const dist = getDistanceFromLatLonInKm(userLat, userLng, r.currentLat, r.currentLng);
       return dist <= 5;
     })
-    .map((r) => ({
-      ...r,
-      _id: r.id,
-      currentLocation: {
-        type: 'Point',
-        coordinates: [r.currentLng, r.currentLat],
-        heading: r.heading,
-      },
-    }));
+    .map((r) => {
+      const { password: _, ...safeR } = r;
+      return {
+        ...safeR,
+        _id: r.id,
+        driverCode: r.driverCode || `DRV-${r.id.slice(-6).toUpperCase()}`,
+        currentLocation: {
+          type: 'Point',
+          coordinates: [r.currentLng, r.currentLat],
+          heading: r.heading,
+        },
+      };
+    });
 
   res.status(200).json(new ApiResponse(200, nearby, 'Nearby riders fetched successfully'));
 });

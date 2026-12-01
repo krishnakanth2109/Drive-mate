@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { api, connectSocket, socket } from '../../services/api';
+import { AnimatedPressable, AnimatedScreen, FloatingView, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 const RIDER_CREDENTIALS_KEY = 'rider_saved_credentials';
 const REMEMBER_RIDER_KEY = 'remember_rider';
@@ -139,16 +140,20 @@ export default function LoginScreen({ navigation, route }: LoginScreenProps) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.banner}>
-        <Text style={styles.emoji}>🛵</Text>
+        <FloatingView distance={7} duration={2500}>
+          <Text style={styles.emoji}>🛵</Text>
+        </FloatingView>
       </View>
-      <View style={styles.content}>
+      <AnimatedScreen style={styles.content}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 20 }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.header}>Rider Partner</Text>
-          <Text style={styles.subHeader}>Earn money on your schedule</Text>
+          <StaggerItem index={0}>
+            <Text style={styles.header}>Rider Partner</Text>
+            <Text style={styles.subHeader}>Earn money on your schedule</Text>
+          </StaggerItem>
 
           {/* Saved credentials chip */}
           {hasSavedCreds && (
@@ -227,34 +232,38 @@ export default function LoginScreen({ navigation, route }: LoginScreenProps) {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.btn} onPress={handleLogin} disabled={loading}>
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.btnText}>Login & Start Driving</Text>
-            )}
-          </TouchableOpacity>
+          <StaggerItem index={1}>
+            <AnimatedPressable style={styles.btn} onPress={handleLogin} disabled={loading}>
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.btnText}>Login & Start Driving</Text>
+              )}
+            </AnimatedPressable>
+          </StaggerItem>
 
           {/* 7-Step Partner Registration Card */}
-          <TouchableOpacity
-            style={styles.onboardingCardBtn}
-            onPress={() => navigation.navigate('Register')}
-          >
-            <View style={styles.onboardingCardIcon}>
-              <Ionicons name="car-sport" size={24} color="#f72585" />
-            </View>
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.onboardingCardTitle}>Become a DriveMate Partner</Text>
-              <Text style={styles.onboardingCardSub}>Complete 7-Step Registration & KYC</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#f72585" />
-          </TouchableOpacity>
+          <StaggerItem index={2}>
+            <AnimatedPressable
+              style={styles.onboardingCardBtn}
+              onPress={() => navigation.navigate('Register')}
+            >
+              <View style={styles.onboardingCardIcon}>
+                <Ionicons name="car-sport" size={24} color="#f72585" />
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.onboardingCardTitle}>Become a DriveMate Partner</Text>
+                <Text style={styles.onboardingCardSub}>Complete 7-Step Registration & KYC</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#f72585" />
+            </AnimatedPressable>
+          </StaggerItem>
 
           <TouchableOpacity onPress={() => navigation.navigate('Register')}>
             <Text style={styles.link}>New Partner? 7-Step Driver Registration</Text>
           </TouchableOpacity>
         </ScrollView>
-      </View>
+      </AnimatedScreen>
     </KeyboardAvoidingView>
   );
 }

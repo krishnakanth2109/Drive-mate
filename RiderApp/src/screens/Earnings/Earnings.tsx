@@ -12,6 +12,11 @@ import {
 import { riderService } from '../../services/riderService';
 import { RiderEarningsData } from '../../services/types';
 import { extractApiErrorMessage } from '../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../components/animations/MotionPrimitives';
 
 export default function EarningsScreen({ navigation }: any) {
   const [earnings, setEarnings] = useState<RiderEarningsData | null>(null);
@@ -47,19 +52,20 @@ export default function EarningsScreen({ navigation }: any) {
   const transactions = earnings?.historySummary || [];
 
   return (
+    <AnimatedScreen style={{ flex: 1 }}>
     <ScrollView
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchEarnings(); }} colors={['#2ecc71']} />}
     >
-      <View style={styles.heroCard}>
+      <StaggerItem index={0} style={styles.heroCard}>
         <Text style={styles.heroLabel}>Total Balance</Text>
         <Text style={styles.heroAmount}>
           ₹{loading && !earnings ? '...' : Number(earnings?.totalBalance ?? 0).toLocaleString('en-IN')}
         </Text>
-        <TouchableOpacity style={styles.cashOutBtn} onPress={handleCashOut}>
+        <AnimatedPressable style={styles.cashOutBtn} onPress={handleCashOut}>
           <Text style={styles.cashOutText}>Cash Out to Bank</Text>
-        </TouchableOpacity>
-      </View>
+        </AnimatedPressable>
+      </StaggerItem>
 
       {error ? (
         <View style={{ margin: 20, padding: 14, backgroundColor: '#fef2f2', borderRadius: 12, alignItems: 'center' }}>
@@ -72,6 +78,7 @@ export default function EarningsScreen({ navigation }: any) {
         <ActivityIndicator size="large" color="#2ecc71" style={{ marginTop: 32 }} />
       ) : (
         <>
+          <StaggerItem index={1}>
           <Text style={styles.sectionTitle}>Weekly Summary</Text>
           <View style={styles.statsGrid}>
             <View style={styles.statBox}>
@@ -83,7 +90,9 @@ export default function EarningsScreen({ navigation }: any) {
               <Text style={styles.statLabel}>Drive Time</Text>
             </View>
           </View>
+          </StaggerItem>
 
+          <StaggerItem index={2}>
           <Text style={styles.sectionTitle}>Recent Earnings Breakdown</Text>
           <View style={styles.listContainer}>
             {transactions.length === 0 ? (
@@ -102,9 +111,11 @@ export default function EarningsScreen({ navigation }: any) {
               ))
             )}
           </View>
+          </StaggerItem>
         </>
       )}
     </ScrollView>
+    </AnimatedScreen>
   );
 }
 

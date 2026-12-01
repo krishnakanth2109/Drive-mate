@@ -51,7 +51,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#f72585",
+          "color": "#F97316",
           "defaultChannel": "drivemate_rides"
         }
       ],

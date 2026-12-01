@@ -60,6 +60,7 @@ model Customer {
 
 model Rider {
   id                  String               @id
+  driverCode          String?              @unique @map("driver_code")
   name                String
   email               String               @unique
   phone               String

@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { socket } from '../../services/api';
 import { useRider } from '../../context/RiderContext';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function ChatScreen({ route }: any) {
   const navigation = useNavigation<any>();
@@ -65,65 +66,69 @@ export default function ChatScreen({ route }: any) {
     }
   };
 
-  const renderItem = ({ item }: any) => {
+  const renderItem = ({ item, index }: any) => {
     const isDriver = item.sender === 'driver';
     return (
-      <View style={[styles.messageBubble, isDriver ? styles.driverBubble : styles.customerBubble]}>
-        <Text style={[styles.messageText, isDriver ? styles.driverText : styles.customerText]}>
-          {item.text}
-        </Text>
-        <Text style={[styles.timeText, isDriver ? styles.driverTime : styles.customerTime]}>
-          {item.time}
-        </Text>
-      </View>
+      <StaggerItem index={Math.min(index, 6)} delayStep={35} slideDistance={10}>
+        <View style={[styles.messageBubble, isDriver ? styles.driverBubble : styles.customerBubble]}>
+          <Text style={[styles.messageText, isDriver ? styles.driverText : styles.customerText]}>
+            {item.text}
+          </Text>
+          <Text style={[styles.timeText, isDriver ? styles.driverTime : styles.customerTime]}>
+            {item.time}
+          </Text>
+        </View>
+      </StaggerItem>
     );
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
-        </TouchableOpacity>
-        
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>{customerName}</Text>
-          <Text style={styles.headerSubtitle}>Customer</Text>
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation.goBack()} style={styles.iconBtn}>
+            <Ionicons name="arrow-back" size={24} color="#333" />
+          </AnimatedPressable>
+          
+          <View style={styles.headerInfo}>
+            <Text style={styles.headerTitle}>{customerName}</Text>
+            <Text style={styles.headerSubtitle}>Customer</Text>
+          </View>
+
+          <AnimatedPressable onPress={handleCall} style={styles.iconBtn}>
+            <Ionicons name="call" size={22} color="#4CAF50" />
+          </AnimatedPressable>
         </View>
 
-        <TouchableOpacity onPress={handleCall} style={styles.iconBtn}>
-          <Ionicons name="call" size={22} color="#4CAF50" />
-        </TouchableOpacity>
-      </View>
-
-      <KeyboardAvoidingView 
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <FlatList
-          data={messages}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.chatContainer}
-        />
-
-        <View style={styles.inputContainer}>
-          <TextInput
-            style={styles.input}
-            placeholder="Message customer..."
-            placeholderTextColor="#999"
-            value={inputText}
-            onChangeText={setInputText}
+        <KeyboardAvoidingView 
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <FlatList
+            data={messages}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={styles.chatContainer}
           />
-          <TouchableOpacity 
-            style={[styles.sendBtn, !inputText.trim() && styles.sendBtnDisabled]} 
-            onPress={sendMessage}
-            disabled={!inputText.trim()}
-          >
-            <Ionicons name="send" size={20} color="#fff" />
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
+
+          <View style={styles.inputContainer}>
+            <TextInput
+              style={styles.input}
+              placeholder="Message customer..."
+              placeholderTextColor="#999"
+              value={inputText}
+              onChangeText={setInputText}
+            />
+            <AnimatedPressable 
+              style={[styles.sendBtn, !inputText.trim() && styles.sendBtnDisabled]} 
+              onPress={sendMessage}
+              disabled={!inputText.trim()}
+            >
+              <Ionicons name="send" size={20} color="#fff" />
+            </AnimatedPressable>
+          </View>
+        </KeyboardAvoidingView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

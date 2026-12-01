@@ -3,6 +3,12 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingVi
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { riderService } from '../../services/riderService';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+  StaggerItem,
+} from '../../components/animations/MotionPrimitives';
 
 type Props = {
   navigation: StackNavigationProp<any, 'ForgotPassword'>;
@@ -39,37 +45,47 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
         <Ionicons name="arrow-back" size={24} color="#fff" />
       </TouchableOpacity>
 
-      <View style={styles.content}>
-        <View style={styles.iconContainer}>
-          <Ionicons name="mail-outline" size={60} color="#f72585" />
-        </View>
+      <AnimatedScreen style={styles.content}>
+        <StaggerItem index={0}>
+          <FloatingView distance={6}>
+            <View style={styles.iconContainer}>
+              <Ionicons name="mail-outline" size={60} color="#f72585" />
+            </View>
+          </FloatingView>
+        </StaggerItem>
         
-        <Text style={styles.title}>Forgot Password?</Text>
-        <Text style={styles.subtitle}>
-          Don't worry! It happens. Please enter the email address associated with your partner account.
-        </Text>
+        <StaggerItem index={1} style={{ alignItems: 'center' }}>
+          <Text style={styles.title}>Forgot Password?</Text>
+          <Text style={styles.subtitle}>
+            Don't worry! It happens. Please enter the email address associated with your partner account.
+          </Text>
+        </StaggerItem>
 
-        <View style={styles.inputContainer}>
-          <Ionicons name="mail" size={20} color="#a0a0b0" style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="Email Address"
-            placeholderTextColor="#a0a0b0"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-        </View>
+        <StaggerItem index={2} style={{ width: '100%' }}>
+          <View style={styles.inputContainer}>
+            <Ionicons name="mail" size={20} color="#a0a0b0" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              placeholder="Email Address"
+              placeholderTextColor="#a0a0b0"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+            />
+          </View>
+        </StaggerItem>
 
-        <TouchableOpacity style={styles.resetButton} onPress={handleReset} disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.resetButtonText}>Send Reset Code</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+        <StaggerItem index={3} style={{ width: '100%' }}>
+          <AnimatedPressable style={styles.resetButton} onPress={handleReset} disabled={loading}>
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.resetButtonText}>Send Reset Code</Text>
+            )}
+          </AnimatedPressable>
+        </StaggerItem>
+      </AnimatedScreen>
     </KeyboardAvoidingView>
   );
 }

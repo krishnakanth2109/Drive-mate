@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Clipboard, Alert, RefreshControl, ActivityIndicator } from 'react-native';
 import { riderService } from '../../services/riderService';
 import { RiderOffer } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function OffersScreen() {
   const [offers, setOffers] = useState<RiderOffer[]>([]);
@@ -30,7 +31,7 @@ export default function OffersScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <Text style={styles.title}>Your Offers & Promo Codes</Text>
       {loading ? (
         <ActivityIndicator size="large" color="#f72585" style={{ marginTop: 40 }} />
@@ -38,21 +39,23 @@ export default function OffersScreen() {
         <FlatList 
           data={offers}
           keyExtractor={item => item._id}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={{ flex: 1, paddingRight: 10 }}>
-                <Text style={styles.code}>{item.code || item.title}</Text>
-                <Text style={styles.desc}>{item.description}</Text>
-                <Text style={styles.valid}>
-                  Valid until {item.validUntil ? new Date(item.validUntil).toLocaleDateString() : 'Dec 31'}
-                </Text>
+          renderItem={({ item, index }) => (
+            <StaggerItem index={index}>
+              <View style={styles.card}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={styles.code}>{item.code || item.title}</Text>
+                  <Text style={styles.desc}>{item.description}</Text>
+                  <Text style={styles.valid}>
+                    Valid until {item.validUntil ? new Date(item.validUntil).toLocaleDateString() : 'Dec 31'}
+                  </Text>
+                </View>
+                {item.code ? (
+                  <AnimatedPressable style={styles.btn} onPress={() => copyToClipboard(item.code!)}>
+                    <Text style={styles.btnText}>Copy</Text>
+                  </AnimatedPressable>
+                ) : null}
               </View>
-              {item.code ? (
-                <TouchableOpacity style={styles.btn} onPress={() => copyToClipboard(item.code!)}>
-                  <Text style={styles.btnText}>Copy</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
+            </StaggerItem>
           )}
           refreshControl={
             <RefreshControl
@@ -63,7 +66,7 @@ export default function OffersScreen() {
           }
         />
       )}
-    </View>
+    </AnimatedScreen>
   );
 }
 

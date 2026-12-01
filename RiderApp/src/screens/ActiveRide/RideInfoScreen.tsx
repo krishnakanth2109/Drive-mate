@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRider } from '../../context/RiderContext';
 import { riderService } from '../../services/riderService';
 import { Ride } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function RideInfoScreen({ navigation, route }: any) {
   const { activeRide } = useRider();
@@ -26,61 +27,67 @@ export default function RideInfoScreen({ navigation, route }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Ride Information</Text>
-        <View style={{ width: 24 }} />
-      </View>
-
-      <ScrollView style={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Locations</Text>
-          
-          <View style={styles.locationRow}>
-            <Ionicons name="radio-button-on" size={20} color="#4CAF50" />
-            <View style={styles.locationTextContainer}>
-              <Text style={styles.locationLabel}>Pickup</Text>
-              <Text style={styles.locationValue}>{pickup}</Text>
-            </View>
-          </View>
-          
-          <View style={styles.connector} />
-          
-          <View style={styles.locationRow}>
-            <Ionicons name="location" size={20} color="#f72585" />
-            <View style={styles.locationTextContainer}>
-              <Text style={styles.locationLabel}>Dropoff</Text>
-              <Text style={styles.locationValue}>{dropoff}</Text>
-            </View>
-          </View>
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#333" />
+          </AnimatedPressable>
+          <Text style={styles.headerTitle}>Ride Information</Text>
+          <View style={{ width: 24 }} />
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Trip Details</Text>
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Estimated Fare</Text>
-            <Text style={styles.detailValueHighlight}>{fare}</Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Distance</Text>
-            <Text style={styles.detailValue}>{distance}</Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Estimated Time</Text>
-            <Text style={styles.detailValue}>{estTime}</Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Ride Type</Text>
-            <Text style={styles.detailValue}>{rideType}</Text>
-          </View>
-        </View>
+        <ScrollView style={styles.content}>
+          <StaggerItem index={0}>
+            <View style={styles.card}>
+              <Text style={styles.sectionTitle}>Locations</Text>
+              
+              <View style={styles.locationRow}>
+                <Ionicons name="radio-button-on" size={20} color="#4CAF50" />
+                <View style={styles.locationTextContainer}>
+                  <Text style={styles.locationLabel}>Pickup</Text>
+                  <Text style={styles.locationValue}>{pickup}</Text>
+                </View>
+              </View>
+              
+              <View style={styles.connector} />
+              
+              <View style={styles.locationRow}>
+                <Ionicons name="location" size={20} color="#f72585" />
+                <View style={styles.locationTextContainer}>
+                  <Text style={styles.locationLabel}>Dropoff</Text>
+                  <Text style={styles.locationValue}>{dropoff}</Text>
+                </View>
+              </View>
+            </View>
+          </StaggerItem>
 
-      </ScrollView>
+          <StaggerItem index={1}>
+            <View style={styles.card}>
+              <Text style={styles.sectionTitle}>Trip Details</Text>
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Estimated Fare</Text>
+                <Text style={styles.detailValueHighlight}>{fare}</Text>
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Distance</Text>
+                <Text style={styles.detailValue}>{distance}</Text>
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Estimated Time</Text>
+                <Text style={styles.detailValue}>{estTime}</Text>
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Ride Type</Text>
+                <Text style={styles.detailValue}>{rideType}</Text>
+              </View>
+            </View>
+          </StaggerItem>
+
+        </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

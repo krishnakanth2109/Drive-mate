@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Linking, SafeAreaView, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRider } from '../../context/RiderContext';
+import { AnimatedPressable, AnimatedScreen, FloatingView, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function ContactCustomerScreen({ navigation, route }: any) {
   const { activeRide } = useRider();
@@ -22,33 +23,37 @@ export default function ContactCustomerScreen({ navigation, route }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Contact Customer</Text>
-        <View style={{ width: 24 }} />
-      </View>
-
-      <View style={styles.content}>
-        <View style={styles.avatarContainer}>
-          <Ionicons name="person-circle-outline" size={100} color="#ccc" />
-          <Text style={styles.name}>{customerName}</Text>
-          <Text style={styles.status}>Waiting at pickup location</Text>
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#333" />
+          </AnimatedPressable>
+          <Text style={styles.headerTitle}>Contact Customer</Text>
+          <View style={{ width: 24 }} />
         </View>
 
-        <View style={styles.actionContainer}>
-          <TouchableOpacity style={[styles.actionBtn, styles.callBtn]} onPress={handleCall}>
-            <Ionicons name="call" size={24} color="#fff" />
-            <Text style={styles.btnText}>Call</Text>
-          </TouchableOpacity>
+        <View style={styles.content}>
+          <StaggerItem index={0} style={styles.avatarContainer}>
+            <FloatingView distance={5} duration={2600}>
+              <Ionicons name="person-circle-outline" size={100} color="#ccc" />
+            </FloatingView>
+            <Text style={styles.name}>{customerName}</Text>
+            <Text style={styles.status}>Waiting at pickup location</Text>
+          </StaggerItem>
 
-          <TouchableOpacity style={[styles.actionBtn, styles.msgBtn]} onPress={handleChat}>
-            <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
-            <Text style={styles.btnText}>Chat</Text>
-          </TouchableOpacity>
+          <StaggerItem index={1} style={styles.actionContainer}>
+            <AnimatedPressable style={[styles.actionBtn, styles.callBtn]} onPress={handleCall}>
+              <Ionicons name="call" size={24} color="#fff" />
+              <Text style={styles.btnText}>Call</Text>
+            </AnimatedPressable>
+
+            <AnimatedPressable style={[styles.actionBtn, styles.msgBtn]} onPress={handleChat}>
+              <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
+              <Text style={styles.btnText}>Chat</Text>
+            </AnimatedPressable>
+          </StaggerItem>
         </View>
-      </View>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

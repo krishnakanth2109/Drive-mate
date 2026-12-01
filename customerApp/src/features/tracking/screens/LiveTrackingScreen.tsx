@@ -5,6 +5,13 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { useCustomer } from '../../../context/CustomerContext';
 import { trackingService } from '../services/trackingService';
 import { extractApiErrorMessage } from '../../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+  PulseBadge,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 type Props = {
   navigation: StackNavigationProp<any, 'LiveTracking'>;
@@ -89,9 +96,11 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <View style={styles.mapPlaceholder}>
-        <Ionicons name="navigate-circle" size={72} color="#f72585" />
+        <FloatingView distance={6} duration={1500}>
+          <Ionicons name="navigate-circle" size={72} color="#F97316" />
+        </FloatingView>
         <Text style={styles.mapText}>{statusLabel}</Text>
         {driverLoc ? (
           <Text style={[styles.mapText, { fontSize: 12 }]}>
@@ -101,22 +110,22 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
       </View>
 
       <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-        <Ionicons name="arrow-back" size={24} color="#333" />
+        <Ionicons name="arrow-back" size={24} color="#1C1917" />
       </TouchableOpacity>
 
-      <View style={styles.bottomSheet}>
+      <StaggerItem index={0} offsetY={30} style={styles.bottomSheet}>
         <View style={styles.dragHandle} />
 
         {loading ? (
           <View style={styles.etaBox}>
-            <ActivityIndicator size="large" color="#f72585" />
+            <ActivityIndicator size="large" color="#F97316" />
             <Text style={styles.etaSub}>Connecting to live ride stream...</Text>
           </View>
         ) : error ? (
           <View style={styles.etaBox}>
             <Text style={[styles.etaSub, { color: '#ef4444' }]}>{error}</Text>
             <TouchableOpacity onPress={loadActiveRide} style={{ marginTop: 10 }}>
-              <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
+              <Text style={{ color: '#F97316', fontWeight: '700' }}>Retry</Text>
             </TouchableOpacity>
           </View>
         ) : !ride ? (
@@ -126,17 +135,27 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
           </View>
         ) : (
           <>
-            <View style={styles.etaBox}>
-              <Text style={styles.etaText}>{etaText}</Text>
+            <StaggerItem index={1} style={styles.etaBox}>
+              <PulseBadge maxScale={1.05} duration={1100}>
+                <Text style={styles.etaText}>{etaText}</Text>
+              </PulseBadge>
               <Text style={styles.etaSub}>{statusLabel}</Text>
-            </View>
+            </StaggerItem>
 
-            <View style={styles.driverCard}>
+            <StaggerItem index={2} style={styles.driverCard}>
               <View style={styles.avatar}>
                 <Ionicons name="person" size={24} color="#fff" />
               </View>
               <View style={styles.driverInfo}>
                 <Text style={styles.driverName}>{driver?.name || 'Matching Partner...'}</Text>
+                {(driver?.driverCode || driver?._id || driver?.id) ? (
+                  <View style={styles.driverIdChip}>
+                    <Ionicons name="id-card-outline" size={12} color="#EA580C" />
+                    <Text style={styles.driverIdChipText}>
+                      Driver ID: {driver.driverCode || `DRV-${String(driver._id || driver.id).slice(-6).toUpperCase()}`}
+                    </Text>
+                  </View>
+                ) : null}
                 <Text style={styles.carDetails}>{vehicle}</Text>
                 {plate ? (
                   <View style={styles.plateBox}>
@@ -144,33 +163,35 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
                   </View>
                 ) : null}
               </View>
-              <TouchableOpacity style={styles.callBtn} onPress={handleCallDriver}>
+              <AnimatedPressable style={styles.callBtn} onPress={handleCallDriver}>
                 <Ionicons name="call" size={24} color="#fff" />
-              </TouchableOpacity>
-            </View>
+              </AnimatedPressable>
+            </StaggerItem>
           </>
         )}
-      </View>
-    </View>
+      </StaggerItem>
+    </AnimatedScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f9f9f9' },
-  mapPlaceholder: { flex: 1, backgroundColor: '#e5e5e5', justifyContent: 'center', alignItems: 'center' },
-  mapText: { color: '#888', marginTop: 10, fontSize: 16 },
-  backBtn: { position: 'absolute', top: 50, left: 20, width: 45, height: 45, borderRadius: 22.5, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: {width: 0, height: 2}, shadowOpacity: 0.1, shadowRadius: 5, elevation: 3 },
-  bottomSheet: { backgroundColor: '#fff', borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 25, shadowColor: '#000', shadowOffset: { width: 0, height: -5 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 10 },
-  dragHandle: { width: 40, height: 5, backgroundColor: '#e0e0e0', borderRadius: 3, alignSelf: 'center', marginBottom: 20 },
+  container: { flex: 1, backgroundColor: '#FFFDF9' },
+  mapPlaceholder: { flex: 1, backgroundColor: '#FFF7ED', justifyContent: 'center', alignItems: 'center' },
+  mapText: { color: '#78716C', marginTop: 10, fontSize: 16, fontWeight: '600' },
+  backBtn: { position: 'absolute', top: 50, left: 20, width: 45, height: 45, borderRadius: 22.5, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FED7AA', justifyContent: 'center', alignItems: 'center', shadowColor: '#F97316', shadowOffset: {width: 0, height: 2}, shadowOpacity: 0.12, shadowRadius: 5, elevation: 3 },
+  bottomSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 30, borderTopRightRadius: 30, borderTopWidth: 1, borderColor: '#FFEDD5', padding: 25, shadowColor: '#F97316', shadowOffset: { width: 0, height: -5 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 10 },
+  dragHandle: { width: 40, height: 5, backgroundColor: '#FED7AA', borderRadius: 3, alignSelf: 'center', marginBottom: 20 },
   etaBox: { alignItems: 'center', marginBottom: 25 },
-  etaText: { fontSize: 32, fontWeight: 'bold', color: '#f72585' },
-  etaSub: { color: '#666', fontSize: 14, marginTop: 4 },
-  driverCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f5f5f5', padding: 15, borderRadius: 15 },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#333', justifyContent: 'center', alignItems: 'center', marginRight: 15 },
+  etaText: { fontSize: 32, fontWeight: 'bold', color: '#F97316' },
+  etaSub: { color: '#57534E', fontSize: 14, marginTop: 4 },
+  driverCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA', padding: 15, borderRadius: 15 },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#F97316', justifyContent: 'center', alignItems: 'center', marginRight: 15 },
   driverInfo: { flex: 1 },
-  driverName: { fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
-  carDetails: { color: '#666', fontSize: 14, marginBottom: 8 },
-  plateBox: { backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd' },
-  plateText: { fontWeight: 'bold', fontSize: 12 },
-  callBtn: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#4CAF50', justifyContent: 'center', alignItems: 'center', shadowColor: '#4CAF50', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
+  driverName: { fontSize: 18, fontWeight: 'bold', color: '#1C1917', marginBottom: 4 },
+  driverIdChip: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FED7AA', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, marginBottom: 4 },
+  driverIdChipText: { fontSize: 11, fontWeight: '800', color: '#C2410C', letterSpacing: 0.4 },
+  carDetails: { color: '#57534E', fontSize: 14, marginBottom: 8 },
+  plateBox: { backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#FED7AA' },
+  plateText: { fontWeight: 'bold', fontSize: 12, color: '#EA580C' },
+  callBtn: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#F97316', justifyContent: 'center', alignItems: 'center', shadowColor: '#F97316', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
 });

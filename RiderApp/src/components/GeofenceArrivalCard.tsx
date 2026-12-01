@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GeofenceClientEvaluation, GEOFENCE_RADIUS_METERS } from '../utils/geofence';
+import { AnimatedPressable, PulseBadge } from './animations/MotionPrimitives';
 
 interface Props {
   mode: 'pickup' | 'drop';
@@ -43,34 +44,36 @@ export default function GeofenceArrivalCard({
       {/* Top Row: Live Distance + Accuracy Badge + Refresh */}
       <View style={styles.topRow}>
         <View style={styles.distanceGroup}>
-          <View
-            style={[
-              styles.radarIconBox,
-              statusTone === 'ready'
-                ? styles.radarReady
-                : statusTone === 'warning'
-                ? styles.radarWarning
-                : styles.radarApproaching,
-            ]}
-          >
-            <Ionicons
-              name={
+          <PulseBadge active={statusTone === 'ready'}>
+            <View
+              style={[
+                styles.radarIconBox,
                 statusTone === 'ready'
-                  ? 'checkmark-circle'
+                  ? styles.radarReady
                   : statusTone === 'warning'
-                  ? 'warning'
-                  : 'navigate'
-              }
-              size={18}
-              color={
-                statusTone === 'ready'
-                  ? '#10b981'
-                  : statusTone === 'warning'
-                  ? '#f59e0b'
-                  : '#3b82f6'
-              }
-            />
-          </View>
+                  ? styles.radarWarning
+                  : styles.radarApproaching,
+              ]}
+            >
+              <Ionicons
+                name={
+                  statusTone === 'ready'
+                    ? 'checkmark-circle'
+                    : statusTone === 'warning'
+                    ? 'warning'
+                    : 'navigate'
+                }
+                size={18}
+                color={
+                  statusTone === 'ready'
+                    ? '#10b981'
+                    : statusTone === 'warning'
+                    ? '#f59e0b'
+                    : '#3b82f6'
+                }
+              />
+            </View>
+          </PulseBadge>
           <View style={{ flex: 1 }}>
             <Text style={[styles.distanceText, isDark && { color: '#ffffff' }]}>
               {evaluation.distanceLabel}
@@ -103,14 +106,13 @@ export default function GeofenceArrivalCard({
               </Text>
             </View>
           )}
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.refreshBtn, isDark && styles.refreshBtnDark]}
             onPress={onRefreshGps}
-            activeOpacity={0.75}
             accessibilityLabel="Refresh live GPS signal"
           >
             <Ionicons name="refresh" size={15} color={isDark ? '#e2e8f0' : '#334155'} />
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
       </View>
 
@@ -144,7 +146,7 @@ export default function GeofenceArrivalCard({
       </View>
 
       {/* Explicit Geofence-Gated Arrival Button */}
-      <TouchableOpacity
+      <AnimatedPressable
         style={[
           styles.arriveBtn,
           isUnlocked
@@ -157,7 +159,7 @@ export default function GeofenceArrivalCard({
         ]}
         onPress={onPressArrive}
         disabled={!isUnlocked}
-        activeOpacity={0.85}
+        scaleTo={isUnlocked ? 0.96 : 1}
         accessibilityState={{ disabled: !isUnlocked }}
       >
         {isSubmitting ? (
@@ -182,7 +184,7 @@ export default function GeofenceArrivalCard({
             </Text>
           </View>
         )}
-      </TouchableOpacity>
+      </AnimatedPressable>
     </View>
   );
 }

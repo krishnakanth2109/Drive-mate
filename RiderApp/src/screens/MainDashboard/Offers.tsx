@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { RiderOffer } from '../../services/types';
 import { extractApiErrorMessage } from '../../services/api';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function OffersScreen() {
   const [offers, setOffers] = useState<RiderOffer[]>([]);
@@ -35,75 +36,81 @@ export default function OffersScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchOffers(); }} colors={['#f72585']} />}
-    >
-      <Text style={styles.headerTitle}>Driver Offers & Incentives</Text>
-      
-      {loading && !refreshing ? (
-        <ActivityIndicator size="large" color="#f72585" style={{ marginTop: 40 }} />
-      ) : error ? (
-        <View style={[styles.card, { alignItems: 'center' }]}>
-          <Text style={{ color: '#b91c1c', marginBottom: 8 }}>{error}</Text>
-          <TouchableOpacity onPress={fetchOffers}>
-            <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : offers.length === 0 ? (
-        <View style={[styles.card, { alignItems: 'center', paddingVertical: 32 }]}>
-          <Ionicons name="gift-outline" size={44} color="#94a3b8" />
-          <Text style={{ fontSize: 16, fontWeight: '700', color: '#1a1a2e', marginTop: 10 }}>
-            No Active Offers
-          </Text>
-          <Text style={{ color: '#64748b', textAlign: 'center', marginTop: 4 }}>
-            New driver bonus campaigns and offers will appear here when published.
-          </Text>
-        </View>
-      ) : (
-        offers.map((offer, idx) => {
-          const progressPercent = offer.target
-            ? Math.min(100, Math.round(((offer.progress || 0) / offer.target) * 100))
-            : 0;
-
-          return (
-            <View key={offer._id || idx} style={styles.card}>
-              <View style={styles.cardTop}>
-                <View style={[styles.iconBox, { backgroundColor: idx % 2 === 0 ? '#ffe5e5' : '#eef2ff' }]}>
-                  <Ionicons
-                    name={idx % 2 === 0 ? 'flame' : 'star'}
-                    size={24}
-                    color={idx % 2 === 0 ? '#e74c3c' : '#3b5998'}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.offerTitle}>{offer.title}</Text>
-                  <Text style={styles.offerDesc}>{offer.description}</Text>
-                </View>
-              </View>
-
-              {offer.target ? (
-                <>
-                  <View style={styles.progressBg}>
-                    <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
-                  </View>
-                  <Text style={styles.progressText}>
-                    {offer.progress || 0} / {offer.target} Completed
-                  </Text>
-                </>
-              ) : null}
-
-              {offer.code ? (
-                <TouchableOpacity style={styles.codeButton} onPress={() => copyCode(offer.code)}>
-                  <Text style={styles.codeText}>Code: {offer.code}</Text>
-                  <Ionicons name="copy-outline" size={16} color="#f72585" />
-                </TouchableOpacity>
-              ) : null}
+    <AnimatedScreen style={{ flex: 1, backgroundColor: '#f8f8f8' }}>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchOffers(); }} colors={['#f72585']} />}
+      >
+        <Text style={styles.headerTitle}>Driver Offers & Incentives</Text>
+        
+        {loading && !refreshing ? (
+          <ActivityIndicator size="large" color="#f72585" style={{ marginTop: 40 }} />
+        ) : error ? (
+          <View style={[styles.card, { alignItems: 'center' }]}>
+            <Text style={{ color: '#b91c1c', marginBottom: 8 }}>{error}</Text>
+            <TouchableOpacity onPress={fetchOffers}>
+              <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : offers.length === 0 ? (
+          <StaggerItem index={0}>
+            <View style={[styles.card, { alignItems: 'center', paddingVertical: 32 }]}>
+              <Ionicons name="gift-outline" size={44} color="#94a3b8" />
+              <Text style={{ fontSize: 16, fontWeight: '700', color: '#1a1a2e', marginTop: 10 }}>
+                No Active Offers
+              </Text>
+              <Text style={{ color: '#64748b', textAlign: 'center', marginTop: 4 }}>
+                New driver bonus campaigns and offers will appear here when published.
+              </Text>
             </View>
-          );
-        })
-      )}
-    </ScrollView>
+          </StaggerItem>
+        ) : (
+          offers.map((offer, idx) => {
+            const progressPercent = offer.target
+              ? Math.min(100, Math.round(((offer.progress || 0) / offer.target) * 100))
+              : 0;
+
+            return (
+              <StaggerItem key={offer._id || idx} index={idx}>
+                <View style={styles.card}>
+                  <View style={styles.cardTop}>
+                    <View style={[styles.iconBox, { backgroundColor: idx % 2 === 0 ? '#ffe5e5' : '#eef2ff' }]}>
+                      <Ionicons
+                        name={idx % 2 === 0 ? 'flame' : 'star'}
+                        size={24}
+                        color={idx % 2 === 0 ? '#e74c3c' : '#3b5998'}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.offerTitle}>{offer.title}</Text>
+                      <Text style={styles.offerDesc}>{offer.description}</Text>
+                    </View>
+                  </View>
+
+                  {offer.target ? (
+                    <>
+                      <View style={styles.progressBg}>
+                        <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+                      </View>
+                      <Text style={styles.progressText}>
+                        {offer.progress || 0} / {offer.target} Completed
+                      </Text>
+                    </>
+                  ) : null}
+
+                  {offer.code ? (
+                    <AnimatedPressable style={styles.codeButton} onPress={() => copyCode(offer.code)}>
+                      <Text style={styles.codeText}>Code: {offer.code}</Text>
+                      <Ionicons name="copy-outline" size={16} color="#f72585" />
+                    </AnimatedPressable>
+                  ) : null}
+                </View>
+              </StaggerItem>
+            );
+          })
+        )}
+      </ScrollView>
+    </AnimatedScreen>
   );
 }
 

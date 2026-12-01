@@ -1,6 +1,5 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
 import { Platform } from 'react-native';
 
 import RiderDashboard from '../screens/MainDashboard/Dashboard';
@@ -8,6 +7,7 @@ import RidesScreen from '../screens/Orders/AvailableOrders';
 import TravelScreen from '../screens/Navigation/RouteDetails';
 import OffersScreen from '../screens/MainDashboard/Offers';
 import ProfileScreen from '../screens/Account/Profile';
+import { AnimatedTabIcon } from '../components/animations/MotionPrimitives';
 
 const Tab = createBottomTabNavigator();
 
@@ -23,8 +23,16 @@ export default function MainTabNavigator() {
           else if (route.name === 'Travel') iconName = focused ? 'map' : 'map-outline';
           else if (route.name === 'Offers') iconName = focused ? 'gift' : 'gift-outline';
           else if (route.name === 'My Profile') iconName = focused ? 'person' : 'person-outline';
-          
-          return <Ionicons name={iconName as any} size={size} color={color} />;
+
+          return (
+            <AnimatedTabIcon
+              name={iconName}
+              focused={focused}
+              size={size}
+              color={color}
+              accentColor="#f72585"
+            />
+          );
         },
         tabBarActiveTintColor: '#f72585',
         tabBarInactiveTintColor: 'gray',

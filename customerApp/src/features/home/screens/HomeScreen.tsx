@@ -21,6 +21,11 @@ import DestinationInput from '../components/DestinationInput';
 import PromoBanner from '../components/PromoBanner';
 import RecentRides from '../components/RecentRides';
 import SurgeBreakdownModal from '../components/SurgeBreakdownModal';
+import {
+  AnimatedPressable,
+  PulseBadge,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 const decodePolyline = (t: string): RoutePoint[] => {
   if (!t || t === 'encoded_polyline_placeholder') return [];
@@ -85,7 +90,7 @@ const MapComponent = ({
     return (
       <View style={styles.loader}>
         <View style={styles.loaderPulse}>
-          <ActivityIndicator size="large" color="#f72585" />
+          <ActivityIndicator size="large" color="#F97316" />
         </View>
         <Text style={styles.loaderText}>Acquiring GPS location...</Text>
         <Text style={styles.loaderSub}>Syncing nearby captains & live road traffic</Text>
@@ -102,8 +107,8 @@ const MapComponent = ({
 
   const markers = estimate
     ? [
-        { coord: { latitude: estimate.pickup.lat, longitude: estimate.pickup.lng }, color: '#10b981', label: 'FROM' },
-        { coord: { latitude: estimate.drop.lat, longitude: estimate.drop.lng }, color: '#f72585', label: 'TO' },
+        { coord: { latitude: estimate.pickup.lat, longitude: estimate.pickup.lng }, color: '#16A34A', label: 'FROM' },
+        { coord: { latitude: estimate.drop.lat, longitude: estimate.drop.lng }, color: '#F97316', label: 'TO' },
       ]
     : [];
 
@@ -166,7 +171,7 @@ const WaitTimerBadge = ({ arrivedAt }: { arrivedAt?: string | null }) => {
 
   return (
     <View style={[styles.waitTimerBox, isExpired && styles.waitTimerBoxExpired]}>
-      <Ionicons name="time" size={16} color={isExpired ? '#e63946' : '#f72585'} />
+      <Ionicons name="time" size={16} color={isExpired ? '#DC2626' : '#EA580C'} />
       {!isExpired ? (
         <Text style={styles.waitTimerText}>
           Free Waiting Time: <Text style={styles.waitTimerBold}>{timeFormatted}</Text>
@@ -216,7 +221,7 @@ const SearchingRadar = () => {
         ]}
       />
       <View style={styles.radarCenter}>
-        <Ionicons name="navigate" size={26} color="#f72585" />
+        <Ionicons name="navigate" size={26} color="#F97316" />
       </View>
     </View>
   );
@@ -340,7 +345,7 @@ const InputPanel = ({
 
   if (isPinPicking) {
     return (
-      <View style={styles.panel}>
+      <StaggerItem index={0} offsetY={26} style={styles.panel}>
         <View style={styles.handle} />
         <Text style={styles.panelTitle}>
           Pin {pinTarget === 'pickup' ? 'Pickup Point' : 'Drop Destination'}
@@ -357,7 +362,7 @@ const InputPanel = ({
             <Text style={styles.confirmBtnText}>Confirm Pin</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </StaggerItem>
     );
   }
 
@@ -365,7 +370,7 @@ const InputPanel = ({
   const isSurgeActive = Boolean(surgeStatus?.isSurgeActive && activeMultiplier > 1.04);
 
   return (
-    <View style={styles.panel}>
+    <StaggerItem index={0} offsetY={26} style={styles.panel}>
       <View style={styles.handle} />
 
       {locationPermissionGranted === false && (
@@ -496,7 +501,7 @@ const InputPanel = ({
       <PromoBanner surgeStatus={surgeStatus} onPress={onOpenSurgeModal} />
 
       {/* Find Rides CTA Button */}
-      <TouchableOpacity
+      <AnimatedPressable
         style={[
           styles.findBtn,
           isSurgeActive && styles.findBtnSurge,
@@ -521,8 +526,8 @@ const InputPanel = ({
             <Ionicons name="arrow-forward" size={18} color="#ffffff" />
           </View>
         )}
-      </TouchableOpacity>
-    </View>
+      </AnimatedPressable>
+    </StaggerItem>
   );
 };
 
@@ -576,20 +581,20 @@ const StatusPanel = ({
     };
 
     return (
-      <View style={styles.panel}>
+      <StaggerItem index={0} offsetY={26} style={styles.panel}>
         <View style={styles.handle} />
 
         {/* Compact Route Summary Card */}
         <View style={styles.routeSummary}>
           <View style={styles.routePoint}>
-            <View style={[styles.routeDot, { backgroundColor: '#10b981' }]} />
+            <View style={[styles.routeDot, { backgroundColor: '#16A34A' }]} />
             <Text style={styles.routeAddr} numberOfLines={1}>
               {estimate.pickup.address?.split(',')[0] || 'Pickup Location'}
             </Text>
           </View>
           <View style={styles.routeLine} />
           <View style={styles.routePoint}>
-            <View style={[styles.routeDot, { backgroundColor: '#f72585' }]} />
+            <View style={[styles.routeDot, { backgroundColor: '#F97316' }]} />
             <Text style={styles.routeAddr} numberOfLines={1}>
               {estimate.drop.address?.split(',')[0] || 'Destination Location'}
             </Text>
@@ -611,7 +616,7 @@ const StatusPanel = ({
           </View>
           <View style={styles.statDivider} />
           <TouchableOpacity style={styles.statItem} onPress={onOpenSurgeModal} activeOpacity={0.75}>
-            <Text style={[styles.statValue, isSurgeActive ? { color: '#f72585' } : { color: '#059669' }]}>
+            <Text style={[styles.statValue, isSurgeActive ? { color: '#F97316' } : { color: '#16A34A' }]}>
               {surgeMultiplier.toFixed(1)}x
             </Text>
             <Text style={styles.statLabel}>{isSurgeActive ? 'Traffic Surge ⓘ' : 'Standard ⓘ'}</Text>
@@ -685,7 +690,7 @@ const StatusPanel = ({
           <TouchableOpacity style={styles.cancelOutlineBtn} onPress={resetFlow} disabled={isConfirming}>
             <Text style={styles.cancelOutlineText}>Back</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.confirmBtn, isConfirming && { opacity: 0.8 }]}
             onPress={handleConfirmBooking}
             disabled={isConfirming}
@@ -698,9 +703,9 @@ const StatusPanel = ({
                 Confirm {selectedFare?.label || 'Ride'} • ₹{selectedFare?.fare || 0}
               </Text>
             )}
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
-      </View>
+      </StaggerItem>
     );
   }
 
@@ -708,7 +713,7 @@ const StatusPanel = ({
   if (appState === 'ESTIMATING' && !estimate) {
     return (
       <View style={[styles.panel, styles.centerPanel]}>
-        <ActivityIndicator size="large" color="#f72585" />
+        <ActivityIndicator size="large" color="#F97316" />
         <Text style={styles.statusText}>Calculating best road route & surge...</Text>
         <Text style={styles.statusSub}>Checking real-time traffic & captain availability</Text>
       </View>
@@ -729,7 +734,7 @@ const StatusPanel = ({
 
         {estimate?.surge?.isSurgeActive && (
           <View style={styles.lockedSurgeChip}>
-            <Ionicons name="shield-checkmark" size={14} color="#f72585" />
+            <Ionicons name="shield-checkmark" size={14} color="#EA580C" />
             <Text style={styles.lockedSurgeText}>
               Surge locked at {estimate.surge.multiplier.toFixed(1)}x for your booking
             </Text>
@@ -749,7 +754,7 @@ const StatusPanel = ({
     const cleanDisplayId = (activeRide as any)?.displayId || `DM-${rawId.slice(-6).toUpperCase()}`;
 
     return (
-      <View style={styles.panel}>
+      <StaggerItem index={0} offsetY={26} style={styles.panel}>
         <View style={styles.handle} />
 
         {/* Top Ride ID & Support Row */}
@@ -761,10 +766,10 @@ const StatusPanel = ({
               Alert.alert('Ride Reference', `Ride ID: #${cleanDisplayId}\nFull Reference: ${rawId}`);
             }}
           >
-            <Ionicons name="receipt-outline" size={13} color="#7c3aed" />
+            <Ionicons name="receipt-outline" size={13} color="#EA580C" />
             <Text style={styles.rideIdTagLabel}>RIDE ID:</Text>
             <Text style={styles.rideIdTagText}>#{cleanDisplayId}</Text>
-            <Ionicons name="copy-outline" size={12} color="#7c3aed" style={{ marginLeft: 3 }} />
+            <Ionicons name="copy-outline" size={12} color="#EA580C" style={{ marginLeft: 3 }} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -785,10 +790,10 @@ const StatusPanel = ({
                 {
                   backgroundColor:
                     activeRide.status === 'drop_arrived' || activeRide.status === 'arrived'
-                      ? '#10b981'
+                      ? '#16A34A'
                       : appState === 'ACCEPTED'
-                      ? '#f59e0b'
-                      : '#2563eb',
+                      ? '#F59E0B'
+                      : '#F97316',
                 },
               ]}
             />
@@ -804,21 +809,31 @@ const StatusPanel = ({
           </View>
 
           {Number(activeRide.surgeMultiplier || 1) > 1.04 && (
-            <View style={styles.miniSurgePill}>
-              <Text style={styles.miniSurgeText}>{Number(activeRide.surgeMultiplier).toFixed(1)}x Surge</Text>
-            </View>
+            <PulseBadge maxScale={1.08} duration={950}>
+              <View style={styles.miniSurgePill}>
+                <Text style={styles.miniSurgeText}>{Number(activeRide.surgeMultiplier).toFixed(1)}x Surge</Text>
+              </View>
+            </PulseBadge>
           )}
         </View>
 
         {activeRide.status === 'arrived' && <WaitTimerBadge arrivedAt={activeRide.arrivedAt} />}
 
         {/* Driver Card */}
-        <View style={styles.driverCard}>
+        <StaggerItem index={1} offsetY={12} style={styles.driverCard}>
           <View style={styles.driverAvatar}>
             <Text style={styles.avatarInitial}>{driver.name?.[0] || 'D'}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.driverName}>{driver.name}</Text>
+            {(driver.driverCode || (activeRide as any)?.rider?.driverCode || driver._id || driver.id) ? (
+              <View style={styles.driverCodeChip}>
+                <Ionicons name="id-card-outline" size={11} color="#EA580C" />
+                <Text style={styles.driverCodeChipText}>
+                  ID: {driver.driverCode || (activeRide as any)?.rider?.driverCode || `DRV-${String(driver._id || driver.id).slice(-6).toUpperCase()}`}
+                </Text>
+              </View>
+            ) : null}
             <Text style={styles.driverVehicle}>{driver.vehicle}</Text>
             <View style={styles.driverActionLinks}>
               <TouchableOpacity
@@ -829,11 +844,11 @@ const StatusPanel = ({
                 <Text style={styles.quickContactText}>Call</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.quickContactChip, { backgroundColor: '#eef2ff' }]}
+                style={[styles.quickContactChip, { backgroundColor: '#FFF7ED' }]}
                 onPress={() => navigation.navigate('Chat')}
               >
-                <Ionicons name="chatbubble-ellipses" size={12} color="#4361ee" />
-                <Text style={[styles.quickContactText, { color: '#4361ee' }]}>Chat</Text>
+                <Ionicons name="chatbubble-ellipses" size={12} color="#EA580C" />
+                <Text style={[styles.quickContactText, { color: '#EA580C' }]}>Chat</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -841,12 +856,12 @@ const StatusPanel = ({
             <Text style={styles.otpLabel}>START OTP</Text>
             <Text style={styles.otpValue}>{activeRide.otp}</Text>
           </View>
-        </View>
+        </StaggerItem>
 
         {/* Trip Info */}
         <View style={styles.tripRow}>
           <View style={styles.tripItem}>
-            <Ionicons name="location" size={15} color="#f72585" />
+            <Ionicons name="location" size={15} color="#F97316" />
             <Text style={styles.tripText} numberOfLines={1}>
               {activeRide.drop?.address?.split(',')[0] || 'Destination'}
             </Text>
@@ -865,14 +880,14 @@ const StatusPanel = ({
           driverPhone={driver.phone}
           fare={activeRide.fare}
         />
-      </View>
+      </StaggerItem>
     );
   }
 
   // ── COMPLETED ───────────────────────────────
   if (appState === 'COMPLETED') {
     return (
-      <View style={[styles.panel, styles.centerPanel]}>
+      <StaggerItem index={0} offsetY={24} style={[styles.panel, styles.centerPanel]}>
         <View style={styles.completeIconCircle}>
           <Ionicons name="checkmark-done" size={32} color="#10b981" />
         </View>
@@ -880,10 +895,10 @@ const StatusPanel = ({
         <Text style={styles.statusSub}>
           Thank you for riding with DriveMate{activeRide?.fare ? ` • Fare: ₹${activeRide.fare}` : ''}
         </Text>
-        <TouchableOpacity style={[styles.confirmBtn, { width: '100%', marginTop: 18 }]} onPress={resetFlow}>
+        <AnimatedPressable style={[styles.confirmBtn, { width: '100%', marginTop: 18 }]} onPress={resetFlow}>
           <Text style={styles.confirmBtnText}>Book Another Ride</Text>
-        </TouchableOpacity>
-      </View>
+        </AnimatedPressable>
+      </StaggerItem>
     );
   }
 
@@ -1083,7 +1098,7 @@ const styles = StyleSheet.create({
   headerSurgeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 14,
@@ -1101,70 +1116,70 @@ const styles = StyleSheet.create({
   miniVehiclePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#FFFBF7',
     borderWidth: 1.5,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
     paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 14,
     gap: 7,
   },
   miniVehiclePillActive: {
-    backgroundColor: '#0f172a',
-    borderColor: '#0f172a',
+    backgroundColor: '#F97316',
+    borderColor: '#EA580C',
   },
   miniVehicleTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0f172a',
+    color: '#1C1917',
   },
   miniVehicleSub: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#64748b',
+    color: '#57534E',
   },
 
   findBtn: {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#F97316',
     borderRadius: 16,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0f172a',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.28,
     shadowRadius: 10,
     elevation: 6,
   },
   findBtnSurge: {
-    backgroundColor: '#f72585',
-    shadowColor: '#f72585',
+    backgroundColor: '#EA580C',
+    shadowColor: '#EA580C',
   },
   findBtnText: { color: '#ffffff', fontWeight: '800', fontSize: 15, letterSpacing: 0.2 },
 
   // Estimating State
   routeSummary: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#FFFDF9',
     borderRadius: 14,
     padding: 11,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FFEDD5',
   },
   routePoint: { flexDirection: 'row', alignItems: 'center' },
   routeDot: { width: 9, height: 9, borderRadius: 4.5, marginRight: 10 },
   routeLine: {
     width: 2,
     height: 11,
-    backgroundColor: '#cbd5e1',
+    backgroundColor: '#FED7AA',
     marginLeft: 3.5,
     marginVertical: 2,
   },
-  routeAddr: { fontSize: 13.5, color: '#1e293b', fontWeight: '700', flex: 1 },
+  routeAddr: { fontSize: 13.5, color: '#1C1917', fontWeight: '700', flex: 1 },
 
   statsRow: {
     flexDirection: 'row',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#FFF7ED',
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 10,
@@ -1172,12 +1187,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
   },
   statItem: { alignItems: 'center', flex: 1 },
-  statValue: { fontSize: 15.5, fontWeight: '900', color: '#0f172a' },
-  statLabel: { fontSize: 11, color: '#64748b', marginTop: 1, fontWeight: '600' },
-  statDivider: { width: 1, height: 26, backgroundColor: '#e2e8f0' },
+  statValue: { fontSize: 15.5, fontWeight: '900', color: '#1C1917' },
+  statLabel: { fontSize: 11, color: '#57534E', marginTop: 1, fontWeight: '600' },
+  statDivider: { width: 1, height: 26, backgroundColor: '#FED7AA' },
 
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -1188,13 +1203,13 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#64748b',
+    color: '#78716C',
     letterSpacing: 0.8,
   },
   walletHintText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#f72585',
+    color: '#EA580C',
   },
   vehicleScroll: { marginBottom: 14 },
   vehicleCard: {
@@ -1203,16 +1218,16 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: '#e2e8f0',
+    borderColor: '#FFEDD5',
     marginRight: 10,
     backgroundColor: '#ffffff',
   },
   vehicleCardSelected: {
-    backgroundColor: '#0f172a',
-    borderColor: '#f72585',
+    backgroundColor: '#F97316',
+    borderColor: '#EA580C',
   },
   vehicleTagBadge: {
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#FFF7ED',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 8,
@@ -1221,42 +1236,43 @@ const styles = StyleSheet.create({
   vehicleTagText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#475569',
+    color: '#EA580C',
     letterSpacing: 0.4,
   },
   vehicleEmoji: { fontSize: 26, marginBottom: 2 },
-  vehicleLabel: { fontSize: 13.5, fontWeight: '800', color: '#0f172a' },
+  vehicleLabel: { fontSize: 13.5, fontWeight: '800', color: '#1C1917' },
   vehicleLabelSelected: { color: '#ffffff' },
-  vehicleSeats: { fontSize: 10.5, color: '#64748b', fontWeight: '600', marginBottom: 4 },
+  vehicleSeats: { fontSize: 10.5, color: '#57534E', fontWeight: '600', marginBottom: 4 },
   farePairRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  vehicleFare: { fontSize: 16, fontWeight: '900', color: '#f72585' },
+  vehicleFare: { fontSize: 16, fontWeight: '900', color: '#F97316' },
   baseFareStrike: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94a3b8',
+    color: '#9CA3AF',
     textDecorationLine: 'line-through',
   },
-  vehicleEta: { fontSize: 10.5, color: '#64748b', marginTop: 2, fontWeight: '600' },
+  vehicleEta: { fontSize: 10.5, color: '#57534E', marginTop: 2, fontWeight: '600' },
 
   actionRow: { flexDirection: 'row', gap: 10 },
   cancelOutlineBtn: {
     flex: 0.34,
     borderWidth: 1.5,
-    borderColor: '#cbd5e1',
+    borderColor: '#FED7AA',
+    backgroundColor: '#FFF7ED',
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cancelOutlineText: { color: '#475569', fontWeight: '800', fontSize: 14 },
+  cancelOutlineText: { color: '#C2410C', fontWeight: '800', fontSize: 14 },
   confirmBtn: {
     flex: 1,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#f72585',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -1277,24 +1293,26 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
   },
   radarCenter: {
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: 'rgba(247, 37, 133, 0.12)',
+    backgroundColor: '#FFF7ED',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: 'rgba(247, 37, 133, 0.35)',
+    borderColor: '#FED7AA',
   },
-  statusText: { fontSize: 18, fontWeight: '800', color: '#0f172a', marginTop: 6 },
-  statusSub: { fontSize: 13, color: '#64748b', marginTop: 4, fontWeight: '600', textAlign: 'center' },
+  statusText: { fontSize: 18, fontWeight: '800', color: '#1C1917', marginTop: 6 },
+  statusSub: { fontSize: 13, color: '#57534E', marginTop: 4, fontWeight: '600', textAlign: 'center' },
   lockedSurgeChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff1f5',
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -1303,7 +1321,7 @@ const styles = StyleSheet.create({
   },
   lockedSurgeText: {
     fontSize: 12,
-    color: '#be123c',
+    color: '#C2410C',
     fontWeight: '700',
   },
   cancelTextBtn: {
@@ -1325,19 +1343,19 @@ const styles = StyleSheet.create({
   rideIdTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f5f3ff',
+    backgroundColor: '#FFF7ED',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#ddd6fe',
+    borderColor: '#FED7AA',
   },
-  rideIdTagLabel: { fontSize: 10, fontWeight: '800', color: '#7c3aed', marginRight: 4 },
-  rideIdTagText: { fontSize: 12, fontWeight: '800', color: '#0f172a', letterSpacing: 0.5 },
+  rideIdTagLabel: { fontSize: 10, fontWeight: '800', color: '#EA580C', marginRight: 4 },
+  rideIdTagText: { fontSize: 12, fontWeight: '800', color: '#1C1917', letterSpacing: 0.5 },
   inRideSupportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#7c3aed',
+    backgroundColor: '#F97316',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 18,
@@ -1354,49 +1372,70 @@ const styles = StyleSheet.create({
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#FFF7ED',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
   },
   statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
-  statusBadgeText: { fontSize: 12.5, fontWeight: '800', color: '#0f172a' },
+  statusBadgeText: { fontSize: 12.5, fontWeight: '800', color: '#1C1917' },
   miniSurgePill: {
-    backgroundColor: '#fff1f5',
+    backgroundColor: '#FFF7ED',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#fecdd3',
+    borderColor: '#FED7AA',
   },
   miniSurgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#e11d48',
+    color: '#EA580C',
   },
 
   driverCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#FFFDF9',
     borderRadius: 16,
     padding: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
   },
   driverAvatar: {
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
   avatarInitial: { color: '#ffffff', fontSize: 18, fontWeight: '800' },
-  driverName: { fontSize: 15.5, fontWeight: '800', color: '#0f172a' },
-  driverVehicle: { fontSize: 12, color: '#64748b', marginTop: 2, fontWeight: '600' },
+  driverName: { fontSize: 15.5, fontWeight: '800', color: '#1C1917' },
+  driverCodeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    marginTop: 3,
+  },
+  driverCodeChipText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#C2410C',
+    letterSpacing: 0.4,
+  },
+  driverVehicle: { fontSize: 12, color: '#57534E', marginTop: 2, fontWeight: '600' },
   driverActionLinks: {
     flexDirection: 'row',
     gap: 8,
@@ -1417,31 +1456,31 @@ const styles = StyleSheet.create({
     color: '#059669',
   },
   otpBox: {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#EA580C',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
     alignItems: 'center',
   },
-  otpLabel: { fontSize: 9, color: 'rgba(255,255,255,0.7)', fontWeight: '800' },
-  otpValue: { fontSize: 18, fontWeight: '900', color: '#34d399', letterSpacing: 2 },
+  otpLabel: { fontSize: 9, color: 'rgba(255,255,255,0.85)', fontWeight: '800' },
+  otpValue: { fontSize: 18, fontWeight: '900', color: '#FFFFFF', letterSpacing: 2 },
 
   tripRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#FFFDF9',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
     gap: 10,
   },
   tripItem: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
-  tripText: { fontSize: 13, fontWeight: '700', color: '#1e293b', flex: 1 },
+  tripText: { fontSize: 13, fontWeight: '700', color: '#1C1917', flex: 1 },
   tripFareChip: {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#F97316',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 10,
@@ -1451,9 +1490,9 @@ const styles = StyleSheet.create({
   waitTimerBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff1f5',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: '#fecdd3',
+    borderColor: '#FED7AA',
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 12,
@@ -1464,8 +1503,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#fef2f2',
     borderColor: '#fca5a5',
   },
-  waitTimerText: { fontSize: 13, color: '#0f172a', fontWeight: '600' },
-  waitTimerBold: { fontWeight: '800', color: '#f72585' },
+  waitTimerText: { fontSize: 13, color: '#1C1917', fontWeight: '600' },
+  waitTimerBold: { fontWeight: '800', color: '#EA580C' },
   waitTimerExpiredText: { fontSize: 12, color: '#dc2626', fontWeight: '700' },
 
   completeIconCircle: {

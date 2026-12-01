@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { rideHistoryService } from '../../rides/services/rideHistoryService';
+import { StaggerItem } from '../../../components/animations/MotionPrimitives';
 
 export interface QuickDestination {
   id: string;
@@ -68,18 +69,19 @@ export default function RecentRides({ onSelectPlace }: Props) {
       style={styles.scroll}
       contentContainerStyle={styles.content}
     >
-      {recentPlaces.map((item) => (
-        <TouchableOpacity
-          key={item.id}
-          style={styles.chip}
-          onPress={() => onSelectPlace(item.place)}
-          activeOpacity={0.78}
-        >
-          <View style={[styles.iconWrap, { backgroundColor: '#eef2ff' }]}>
-            <Ionicons name="time" size={13} color="#4361ee" />
-          </View>
-          <Text style={styles.label}>{item.label}</Text>
-        </TouchableOpacity>
+      {recentPlaces.map((item, idx) => (
+        <StaggerItem key={item.id} index={idx} delayStep={40} offsetY={8}>
+          <TouchableOpacity
+            style={styles.chip}
+            onPress={() => onSelectPlace(item.place)}
+            activeOpacity={0.78}
+          >
+            <View style={[styles.iconWrap, { backgroundColor: '#FFF7ED' }]}>
+              <Ionicons name="time" size={13} color="#F97316" />
+            </View>
+            <Text style={styles.label}>{item.label}</Text>
+          </TouchableOpacity>
+        </StaggerItem>
       ))}
     </ScrollView>
   );
@@ -98,7 +100,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
     paddingLeft: 6,
     paddingRight: 11,
     paddingVertical: 6,

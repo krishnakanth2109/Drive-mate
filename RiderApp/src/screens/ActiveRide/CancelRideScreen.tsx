@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, TextInput, Aler
 import { Ionicons } from '@expo/vector-icons';
 import { useRider } from '../../context/RiderContext';
 import { riderService } from '../../services/riderService';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function CancelRideScreen({ navigation, route }: any) {
   const { activeRide } = useRider();
@@ -51,51 +52,56 @@ export default function CancelRideScreen({ navigation, route }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="close" size={28} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Cancel Ride</Text>
-        <View style={{ width: 28 }} />
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.warningText}>
-          Are you sure you want to cancel this ride? Frequent cancellations may affect your provider rating.
-        </Text>
-
-        <Text style={styles.title}>Why are you cancelling?</Text>
-
-        <View style={styles.reasonsContainer}>
-          {reasons.map((reason, index) => (
-            <TouchableOpacity 
-              key={index} 
-              style={[styles.reasonBtn, selectedReason === reason && styles.reasonBtnSelected]}
-              onPress={() => setSelectedReason(reason)}
-            >
-              <Text style={[styles.reasonText, selectedReason === reason && styles.reasonTextSelected]}>
-                {reason}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Ionicons name="close" size={28} color="#333" />
+          </AnimatedPressable>
+          <Text style={styles.headerTitle}>Cancel Ride</Text>
+          <View style={{ width: 28 }} />
         </View>
 
-        {selectedReason === 'Other' && (
-          <TextInput
-            style={styles.input}
-            placeholder="Please specify..."
-            value={otherReason}
-            onChangeText={setOtherReason}
-            multiline
-          />
-        )}
-      </View>
+        <View style={styles.content}>
+          <StaggerItem index={0}>
+            <Text style={styles.warningText}>
+              Are you sure you want to cancel this ride? Frequent cancellations may affect your provider rating.
+            </Text>
+          </StaggerItem>
 
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.cancelBtn} onPress={handleCancelTrip}>
-          <Text style={styles.cancelBtnText}>Confirm Cancellation</Text>
-        </TouchableOpacity>
-      </View>
+          <Text style={styles.title}>Why are you cancelling?</Text>
+
+          <View style={styles.reasonsContainer}>
+            {reasons.map((reason, index) => (
+              <StaggerItem key={index} index={index + 1}>
+                <AnimatedPressable 
+                  style={[styles.reasonBtn, selectedReason === reason && styles.reasonBtnSelected]}
+                  onPress={() => setSelectedReason(reason)}
+                >
+                  <Text style={[styles.reasonText, selectedReason === reason && styles.reasonTextSelected]}>
+                    {reason}
+                  </Text>
+                </AnimatedPressable>
+              </StaggerItem>
+            ))}
+          </View>
+
+          {selectedReason === 'Other' && (
+            <TextInput
+              style={styles.input}
+              placeholder="Please specify..."
+              value={otherReason}
+              onChangeText={setOtherReason}
+              multiline
+            />
+          )}
+        </View>
+
+        <View style={styles.footer}>
+          <AnimatedPressable style={styles.cancelBtn} onPress={handleCancelTrip} disabled={loading}>
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.cancelBtnText}>Confirm Cancellation</Text>}
+          </AnimatedPressable>
+        </View>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

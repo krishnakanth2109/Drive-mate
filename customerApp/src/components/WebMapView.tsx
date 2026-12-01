@@ -104,7 +104,7 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
       icon: {
         path: google.maps.SymbolPath.CIRCLE,
         scale: 9,
-        fillColor: '#007AFF',
+        fillColor: '#F97316',
         fillOpacity: 1,
         strokeColor: 'white',
         strokeWeight: 2.5,
@@ -138,10 +138,10 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
 
     ${surgeMultiplier > 1.04 ? `
     new google.maps.Circle({
-      strokeColor: '#f72585',
+      strokeColor: '#F97316',
       strokeOpacity: 0.35,
       strokeWeight: 1.5,
-      fillColor: '#f72585',
+      fillColor: '#F97316',
       fillOpacity: 0.08,
       map,
       center,
@@ -154,7 +154,7 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
       const poly = new google.maps.Polyline({
         path: route.map(p => ({ lat: p.latitude, lng: p.longitude })),
         geodesic: true,
-        strokeColor: '#f72585',
+        strokeColor: '#F97316',
         strokeOpacity: 0.95,
         strokeWeight: 6,
         map,
@@ -212,8 +212,8 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
     html, body, #map { width:100%; height:100%; }
     .pin-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-100%); font-size:36px; z-index:9999; pointer-events:none; }
     .marker-label { border-radius:6px; padding:3px 8px; font-size:11px; font-weight:800; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,0.3); }
-    .from-label { background:#06d6a0; color:white; }
-    .to-label { background:#f72585; color:white; }
+    .from-label { background:#16A34A; color:white; }
+    .to-label { background:#F97316; color:white; }
   </style>
 </head>
 <body>
@@ -230,17 +230,17 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
 
   ${surgeMultiplier > 1.04 ? `
   L.circle([${safeLat}, ${safeLng}], {
-    color: '#f72585',
+    color: '#F97316',
     weight: 1.5,
     opacity: 0.45,
-    fillColor: '#f72585',
+    fillColor: '#F97316',
     fillOpacity: 0.08,
     radius: 850
   }).addTo(map);
   ` : ''}
 
   const userIcon = L.divIcon({
-    html:'<div style="width:18px;height:18px;border-radius:50%;background:#4361ee;border:3px solid white;box-shadow:0 0 12px rgba(67,97,238,0.65)"></div>',
+    html:'<div style="width:18px;height:18px;border-radius:50%;background:#EA580C;border:3px solid white;box-shadow:0 0 12px rgba(249,115,22,0.65)"></div>',
     iconSize:[18,18],
     iconAnchor:[9,9],
     className:''
@@ -256,7 +256,7 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
 
   const route = ${routeJson};
   if (route.length > 1) {
-    const poly = L.polyline(route.map(p => [p.latitude, p.longitude]), { color:'#f72585', weight:6, opacity:0.95 }).addTo(map);
+    const poly = L.polyline(route.map(p => [p.latitude, p.longitude]), { color:'#F97316', weight:6, opacity:0.95 }).addTo(map);
     map.fitBounds(poly.getBounds(), { padding:[70, 70], maxZoom: 16 });
   }
 
@@ -305,7 +305,7 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
         startInLoadingState
         renderLoading={() => (
           <View style={styles.loader}>
-            <ActivityIndicator size="large" color="#f72585" />
+            <ActivityIndicator size="large" color="#F97316" />
           </View>
         )}
       />
@@ -315,6 +315,6 @@ ${isPinPicking ? '<div class="pin-center">📍</div>' : ''}
 
 const styles = StyleSheet.create({
   container: { flex: 1, overflow: 'hidden' },
-  webview: { flex: 1, backgroundColor: '#f0f2f5' },
-  loader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
+  webview: { flex: 1, backgroundColor: '#FFFDF9' },
+  loader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFDF9' },
 });

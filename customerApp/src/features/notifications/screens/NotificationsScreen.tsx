@@ -15,20 +15,26 @@ import { useNavigation } from '@react-navigation/native';
 import { notificationService, NotificationItem as ApiNotificationItem } from '../services/notificationService';
 import { handleNotificationNavigation } from '../services/pushNotificationService';
 import { extractApiErrorMessage, socket } from '../../../services/api';
+import {
+  AnimatedScreen,
+  FloatingView,
+  PulseBadge,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 const getNotificationMeta = (type: string) => {
   switch (type) {
     case 'ride':
-      return { icon: 'car-sport', color: '#06d6a0' };
+      return { icon: 'car-sport', color: '#F97316' };
     case 'promo':
     case 'bonus':
-      return { icon: 'pricetag', color: '#f72585' };
+      return { icon: 'pricetag', color: '#EA580C' };
     case 'payout':
-      return { icon: 'wallet', color: '#7209b7' };
+      return { icon: 'wallet', color: '#C2410C' };
     case 'claim':
-      return { icon: 'shield-checkmark', color: '#4361ee' };
+      return { icon: 'shield-checkmark', color: '#FB923C' };
     default:
-      return { icon: 'notifications', color: '#3b82f6' };
+      return { icon: 'notifications', color: '#F97316' };
   }
 };
 
@@ -123,7 +129,7 @@ export default function NotificationsScreen() {
     fetchNotifications(page + 1, true);
   };
 
-  const renderItem = ({ item }: { item: ApiNotificationItem }) => {
+  const renderItem = ({ item, index }: { item: ApiNotificationItem; index: number }) => {
     const meta = getNotificationMeta(item.type);
     const timeText = item.createdAt
       ? new Date(item.createdAt).toLocaleString('en-IN', {
@@ -135,23 +141,29 @@ export default function NotificationsScreen() {
       : '';
 
     return (
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={() => handlePressNotification(item)}
-        style={[styles.notificationCard, !item.isRead && styles.unreadCard]}
-      >
-        <View style={[styles.iconBox, { backgroundColor: `${meta.color}15` }]}>
-          <Ionicons name={meta.icon as any} size={22} color={meta.color} />
-        </View>
-        <View style={styles.contentBox}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.notificationTitle}>{item.title}</Text>
-            {!item.isRead && <View style={styles.unreadDot} />}
+      <StaggerItem index={index} delayStep={40}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => handlePressNotification(item)}
+          style={[styles.notificationCard, !item.isRead && styles.unreadCard]}
+        >
+          <View style={[styles.iconBox, { backgroundColor: `${meta.color}15` }]}>
+            <Ionicons name={meta.icon as any} size={22} color={meta.color} />
           </View>
-          <Text style={styles.notificationMessage}>{item.body}</Text>
-          {timeText ? <Text style={styles.timeText}>{timeText}</Text> : null}
-        </View>
-      </TouchableOpacity>
+          <View style={styles.contentBox}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.notificationTitle}>{item.title}</Text>
+              {!item.isRead && (
+                <PulseBadge maxScale={1.25} duration={950}>
+                  <View style={styles.unreadDot} />
+                </PulseBadge>
+              )}
+            </View>
+            <Text style={styles.notificationMessage}>{item.body}</Text>
+            {timeText ? <Text style={styles.timeText}>{timeText}</Text> : null}
+          </View>
+        </TouchableOpacity>
+      </StaggerItem>
     );
   };
 
@@ -169,9 +181,10 @@ export default function NotificationsScreen() {
         </TouchableOpacity>
       </View>
 
+      <AnimatedScreen style={{ flex: 1 }}>
       {loading && !refreshing ? (
         <View style={styles.emptyContainer}>
-          <ActivityIndicator size="large" color="#f72585" />
+          <ActivityIndicator size="large" color="#F97316" />
           <Text style={styles.emptySub}>Loading notifications...</Text>
         </View>
       ) : error ? (
@@ -180,7 +193,7 @@ export default function NotificationsScreen() {
           <Text style={styles.emptyTitle}>Connection Error</Text>
           <Text style={styles.emptySub}>{error}</Text>
           <TouchableOpacity
-            style={{ marginTop: 14, backgroundColor: '#f72585', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
+            style={{ marginTop: 14, backgroundColor: '#F97316', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
             onPress={() => {
               setLoading(true);
               fetchNotifications(1, false);
@@ -199,7 +212,7 @@ export default function NotificationsScreen() {
           onEndReachedThreshold={0.3}
           ListFooterComponent={
             loadingMore ? (
-              <ActivityIndicator style={{ marginVertical: 16 }} size="small" color="#f72585" />
+              <ActivityIndicator style={{ marginVertical: 16 }} size="small" color="#F97316" />
             ) : undefined
           }
           refreshControl={
@@ -209,18 +222,21 @@ export default function NotificationsScreen() {
                 setRefreshing(true);
                 fetchNotifications(1, false);
               }}
-              colors={['#f72585']}
+              colors={['#F97316']}
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Ionicons name="notifications-off-outline" size={60} color="#ccc" />
+              <FloatingView distance={5}>
+                <Ionicons name="notifications-off-outline" size={60} color="#ccc" />
+              </FloatingView>
               <Text style={styles.emptyTitle}>No Notifications</Text>
               <Text style={styles.emptySub}>You are all caught up!</Text>
             </View>
           }
         />
       )}
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -252,7 +268,7 @@ const styles = StyleSheet.create({
   markReadText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#f72585',
+    color: '#F97316',
   },
   listContent: {
     padding: 16,
@@ -272,8 +288,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   unreadCard: {
-    backgroundColor: '#fffbfc',
-    borderColor: '#ffe6f0',
+    backgroundColor: '#FFF7ED',
+    borderColor: '#FED7AA',
   },
   iconBox: {
     width: 44,
@@ -301,7 +317,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
   },
   notificationMessage: {
     fontSize: 13,

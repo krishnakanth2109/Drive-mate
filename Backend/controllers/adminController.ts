@@ -199,6 +199,7 @@ export const getAllOrders = asyncHandler(async (req: AuthenticatedRequest, res: 
       { dropPlaceName: { contains: q, mode: 'insensitive' } },
       { customer: { name: { contains: q, mode: 'insensitive' } } },
       { rider: { name: { contains: q, mode: 'insensitive' } } },
+      { rider: { driverCode: { contains: q, mode: 'insensitive' } } },
     ];
   }
 
@@ -217,7 +218,7 @@ export const getAllOrders = asyncHandler(async (req: AuthenticatedRequest, res: 
           select: { id: true, name: true, phone: true, email: true },
         },
         rider: {
-          select: { id: true, name: true, phone: true, vehicle: true, vehicleType: true },
+          select: { id: true, driverCode: true, name: true, phone: true, vehicle: true, vehicleType: true },
         },
       },
     }),
@@ -318,6 +319,7 @@ export const getRecentRides = asyncHandler(async (req: AuthenticatedRequest, res
       rider: {
         select: {
           id: true,
+          driverCode: true,
           name: true,
           phone: true,
           vehicle: true,
@@ -390,6 +392,7 @@ export const getDriversList = asyncHandler(async (req: AuthenticatedRequest, res
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
+      driverCode: true,
       name: true,
       phone: true,
       email: true,
@@ -409,6 +412,7 @@ export const getDriversList = asyncHandler(async (req: AuthenticatedRequest, res
   const formatted = drivers.map((d) => ({
     id: d.id,
     _id: d.id,
+    driverCode: d.driverCode || `DRV-${d.id.slice(-6).toUpperCase()}`,
     name: d.name,
     phone: d.phone,
     email: d.email,

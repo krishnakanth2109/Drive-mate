@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useToast } from '../../context/ToastContext';
+import { AnimatedPressable, AnimatedScreen, PulseBadge, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export const GO_TO_AREA_STORAGE_KEY = '@drivemate_go_to_area_config';
 
@@ -124,99 +125,108 @@ export default function GoToAreaScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safeContainer}>
-      {/* Header with Navigation Back Button */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-          accessibilityLabel="Back to Dashboard"
-        >
-          <Ionicons name="arrow-back" size={24} color="#111827" />
-        </TouchableOpacity>
+      <AnimatedScreen style={{ flex: 1 }}>
+        {/* Header with Navigation Back Button */}
+        <View style={styles.header}>
+          <AnimatedPressable
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+            accessibilityLabel="Back to Dashboard"
+          >
+            <Ionicons name="arrow-back" size={24} color="#111827" />
+          </AnimatedPressable>
 
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Go To Area</Text>
-          <Text style={styles.headerSub}>Destination Corridor Filter</Text>
-        </View>
+          <View style={styles.headerTitleWrap}>
+            <Text style={styles.headerTitle}>Go To Area</Text>
+            <Text style={styles.headerSub}>Destination Corridor Filter</Text>
+          </View>
 
-        <View style={styles.quotaPill}>
-          <Ionicons name="flash" size={12} color="#f72585" />
-          <Text style={styles.quotaText}>{remainingUses}/3 Uses</Text>
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Destination Mode Master Toggle Card */}
-        <View style={styles.toggleCard}>
-          <View style={styles.toggleTextWrap}>
-            <View style={styles.toggleStatusRow}>
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: isActive ? '#10b981' : '#94a3b8' },
-                ]}
-              />
-              <Text
-                style={[
-                  styles.toggleStatusTitle,
-                  { color: isActive ? '#10b981' : '#64748b' },
-                ]}
-              >
-                {isActive ? 'DESTINATION MODE ACTIVE' : 'DESTINATION MODE INACTIVE'}
-              </Text>
+          <PulseBadge active={isActive}>
+            <View style={styles.quotaPill}>
+              <Ionicons name="flash" size={12} color="#f72585" />
+              <Text style={styles.quotaText}>{remainingUses}/3 Uses</Text>
             </View>
-            <Text style={styles.toggleSub}>
-              Filter ride requests along your route so you only pick up passengers heading towards your destination.
-            </Text>
-          </View>
-
-          <Switch
-            trackColor={{ false: '#cbd5e1', true: '#f72585' }}
-            thumbColor="#ffffff"
-            onValueChange={handleToggleActive}
-            value={isActive}
-          />
+          </PulseBadge>
         </View>
 
-        {/* Selected Destination Card */}
-        <View style={styles.selectedDestinationCard}>
-          <View style={styles.destinationIconWrap}>
-            <Ionicons name="navigate-circle" size={28} color="#f72585" />
-          </View>
-          <View style={styles.destinationTextWrap}>
-            <Text style={styles.destinationLabel}>CURRENT TARGET DESTINATION</Text>
-            <Text style={styles.destinationName} numberOfLines={2}>
-              {selectedArea}
-            </Text>
-            <Text style={styles.destinationRadius}>
-              Corridor window: within {radiusKm} km of drop route
-            </Text>
-          </View>
-        </View>
-
-        {/* Corridor Radius Slider / Options */}
-        <Text style={styles.sectionTitle}>Corridor Acceptance Radius</Text>
-        <View style={styles.radiusRow}>
-          {[3, 5, 8, 12].map((km) => {
-            const isSelected = radiusKm === km;
-            return (
-              <TouchableOpacity
-                key={km}
-                style={[styles.radiusBtn, isSelected && styles.radiusBtnActive]}
-                onPress={() => setRadiusKm(km)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.radiusBtnText, isSelected && styles.radiusBtnTextActive]}>
-                  {km} km
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {/* Destination Mode Master Toggle Card */}
+          <StaggerItem index={0}>
+            <View style={styles.toggleCard}>
+              <View style={styles.toggleTextWrap}>
+                <View style={styles.toggleStatusRow}>
+                  <PulseBadge active={isActive}>
+                    <View
+                      style={[
+                        styles.statusDot,
+                        { backgroundColor: isActive ? '#10b981' : '#94a3b8' },
+                      ]}
+                    />
+                  </PulseBadge>
+                  <Text
+                    style={[
+                      styles.toggleStatusTitle,
+                      { color: isActive ? '#10b981' : '#64748b' },
+                    ]}
+                  >
+                    {isActive ? 'DESTINATION MODE ACTIVE' : 'DESTINATION MODE INACTIVE'}
+                  </Text>
+                </View>
+                <Text style={styles.toggleSub}>
+                  Filter ride requests along your route so you only pick up passengers heading towards your destination.
                 </Text>
-                <Text style={[styles.radiusBtnSub, isSelected && styles.radiusBtnSubActive]}>
-                  {km <= 3 ? 'Direct' : km <= 5 ? 'Balanced' : 'Wide'}
+              </View>
+
+              <Switch
+                trackColor={{ false: '#cbd5e1', true: '#f72585' }}
+                thumbColor="#ffffff"
+                onValueChange={handleToggleActive}
+                value={isActive}
+              />
+            </View>
+          </StaggerItem>
+
+          {/* Selected Destination Card */}
+          <StaggerItem index={1}>
+            <View style={styles.selectedDestinationCard}>
+              <View style={styles.destinationIconWrap}>
+                <Ionicons name="navigate-circle" size={28} color="#f72585" />
+              </View>
+              <View style={styles.destinationTextWrap}>
+                <Text style={styles.destinationLabel}>CURRENT TARGET DESTINATION</Text>
+                <Text style={styles.destinationName} numberOfLines={2}>
+                  {selectedArea}
                 </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+                <Text style={styles.destinationRadius}>
+                  Corridor window: within {radiusKm} km of drop route
+                </Text>
+              </View>
+            </View>
+          </StaggerItem>
+
+          {/* Corridor Radius Slider / Options */}
+          <Text style={styles.sectionTitle}>Corridor Acceptance Radius</Text>
+          <StaggerItem index={2}>
+            <View style={styles.radiusRow}>
+              {[3, 5, 8, 12].map((km) => {
+                const isSelected = radiusKm === km;
+                return (
+                  <AnimatedPressable
+                    key={km}
+                    style={[styles.radiusBtn, isSelected && styles.radiusBtnActive]}
+                    onPress={() => setRadiusKm(km)}
+                  >
+                    <Text style={[styles.radiusBtnText, isSelected && styles.radiusBtnTextActive]}>
+                      {km} km
+                    </Text>
+                    <Text style={[styles.radiusBtnSub, isSelected && styles.radiusBtnSubActive]}>
+                      {km <= 3 ? 'Direct' : km <= 5 ? 'Balanced' : 'Wide'}
+                    </Text>
+                  </AnimatedPressable>
+                );
+              })}
+            </View>
+          </StaggerItem>
 
         {/* Search Custom Area Input */}
         <Text style={styles.sectionTitle}>Select or Search Destination</Text>
@@ -238,34 +248,34 @@ export default function GoToAreaScreen({ navigation }: any) {
 
         {/* Areas List */}
         <View style={styles.areasList}>
-          {filteredAreas.map((area) => {
+          {filteredAreas.map((area, index) => {
             const isSelected = selectedArea === area.name;
             return (
-              <TouchableOpacity
-                key={area.id}
-                style={[styles.areaRow, isSelected && styles.areaRowSelected]}
-                onPress={() => handleSelectArea(area.name)}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.areaIconWrap, { backgroundColor: `${area.color}15` }]}>
-                  <Ionicons name={area.icon as any} size={20} color={area.color} />
-                </View>
-
-                <View style={styles.areaInfoWrap}>
-                  <Text style={[styles.areaName, isSelected && { color: '#f72585', fontWeight: '800' }]}>
-                    {area.name}
-                  </Text>
-                  <Text style={styles.areaCategory}>{area.category}</Text>
-                </View>
-
-                {isSelected ? (
-                  <View style={styles.checkCircle}>
-                    <Ionicons name="checkmark" size={16} color="#ffffff" />
+              <StaggerItem key={area.id} index={index + 3} delayStep={35}>
+                <AnimatedPressable
+                  style={[styles.areaRow, isSelected && styles.areaRowSelected]}
+                  onPress={() => handleSelectArea(area.name)}
+                >
+                  <View style={[styles.areaIconWrap, { backgroundColor: `${area.color}15` }]}>
+                    <Ionicons name={area.icon as any} size={20} color={area.color} />
                   </View>
-                ) : (
-                  <Ionicons name="radio-button-off" size={20} color="#cbd5e1" />
-                )}
-              </TouchableOpacity>
+
+                  <View style={styles.areaInfoWrap}>
+                    <Text style={[styles.areaName, isSelected && { color: '#f72585', fontWeight: '800' }]}>
+                      {area.name}
+                    </Text>
+                    <Text style={styles.areaCategory}>{area.category}</Text>
+                  </View>
+
+                  {isSelected ? (
+                    <View style={styles.checkCircle}>
+                      <Ionicons name="checkmark" size={16} color="#ffffff" />
+                    </View>
+                  ) : (
+                    <Ionicons name="radio-button-off" size={20} color="#cbd5e1" />
+                  )}
+                </AnimatedPressable>
+              </StaggerItem>
             );
           })}
         </View>
@@ -281,17 +291,17 @@ export default function GoToAreaScreen({ navigation }: any) {
 
       {/* Bottom Save & Apply CTA */}
       <View style={styles.bottomBar}>
-        <TouchableOpacity
+        <AnimatedPressable
           style={[styles.applyBtn, !isActive && styles.applyBtnDisabled]}
           onPress={handleSaveAndApply}
-          activeOpacity={0.8}
         >
           <Ionicons name={isActive ? "flash" : "checkmark-circle"} size={18} color="#ffffff" />
           <Text style={styles.applyBtnText}>
             {isActive ? `Apply Corridor Filter (±${radiusKm}km)` : 'Save Settings (Off)'}
           </Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

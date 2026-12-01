@@ -28,6 +28,7 @@ export const getOnboardingApplicants = asyncHandler(async (req: AuthenticatedReq
       driver: {
         select: {
           id: true,
+          driverCode: true,
           name: true,
           phone: true,
           email: true,
@@ -51,6 +52,7 @@ export const getOnboardingApplicants = asyncHandler(async (req: AuthenticatedReq
     id: ob.id,
     _id: ob.id,
     driverId: ob.driverId,
+    driverCode: ob.driver.driverCode || `DRV-${ob.driver.id.slice(-6).toUpperCase()}`,
     driverName: ob.driver.name,
     driverPhone: ob.driver.phone,
     driverEmail: ob.driver.email,

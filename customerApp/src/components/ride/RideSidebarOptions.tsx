@@ -69,7 +69,7 @@ export default function RideSidebarOptions({ visible, onClose, onOptionSelect }:
     { id: 'share', title: 'Share Trip Status', icon: 'share-social-outline', color: '#333' },
     { id: 'edit', title: 'Change Destination', icon: 'location-outline', color: '#333' },
     { id: 'safety', title: 'Safety / SOS', icon: 'shield-checkmark-outline', color: '#4CAF50' },
-    { id: 'cancel', title: 'Cancel Ride', icon: 'close-circle-outline', color: '#f72585' },
+    { id: 'cancel', title: 'Cancel Ride', icon: 'close-circle-outline', color: '#F97316' },
   ];
 
   if (!visible && slideValue <= -width * 0.75) return null;

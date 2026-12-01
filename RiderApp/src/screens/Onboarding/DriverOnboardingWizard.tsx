@@ -319,6 +319,7 @@ export default function DriverOnboardingWizard({ navigation }: WizardProps) {
               setSubmissionComplete(true);
               setSubmissionData({
                 status: serverRes.overallStatus,
+                driverCode: serverRes.driver?.driverCode || null,
                 message: 'Your onboarding application is on file.',
               });
             }
@@ -979,9 +980,20 @@ export default function DriverOnboardingWizard({ navigation }: WizardProps) {
       // Clear local draft upon successful submission
       await AsyncStorage.removeItem(DRAFT_STORAGE_KEY);
 
+      const storedRiderStr = await AsyncStorage.getItem('rider');
+      const storedRider = storedRiderStr ? JSON.parse(storedRiderStr) : null;
+      const assignedCode =
+        res.driverCode ||
+        res?.data?.driverCode ||
+        storedRider?.driverCode ||
+        (storedRider?._id || storedRider?.id
+          ? `DRV-${String(storedRider._id || storedRider.id).slice(-6).toUpperCase()}`
+          : null);
+
       setSubmissionComplete(true);
       setSubmissionData({
         status: 'PENDING_VERIFICATION',
+        driverCode: assignedCode,
         message:
           res.message ||
           'Your 7-step onboarding documents have been submitted successfully. Compliance agents will review your application.',
@@ -1065,6 +1077,14 @@ export default function DriverOnboardingWizard({ navigation }: WizardProps) {
             </Text>
 
             <View style={styles.statusCard}>
+              {submissionData?.driverCode ? (
+                <View style={styles.statusRow}>
+                  <Text style={styles.statusLabel}>Assigned Driver ID:</Text>
+                  <Text style={[styles.statusValue, { color: '#f72585', fontWeight: '800', letterSpacing: 0.6 }]}>
+                    {submissionData.driverCode}
+                  </Text>
+                </View>
+              ) : null}
               <View style={styles.statusRow}>
                 <Text style={styles.statusLabel}>Verification Status:</Text>
                 <StatusBadge status="PENDING" label="Under Compliance Review" />

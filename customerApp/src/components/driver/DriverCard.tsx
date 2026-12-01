@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: -5,
     alignSelf: 'center',
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 6,

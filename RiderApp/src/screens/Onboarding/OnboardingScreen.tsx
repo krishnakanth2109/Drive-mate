@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity, FlatList } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+} from '../../components/animations/MotionPrimitives';
 
 const { width, height } = Dimensions.get('window');
 
@@ -36,7 +41,9 @@ export default function OnboardingScreen({ navigation }: Props) {
   const renderItem = ({ item }: any) => {
     return (
       <View style={styles.slide}>
-        <Ionicons name={item.icon} size={120} color="#f72585" style={styles.icon} />
+        <FloatingView distance={8} duration={1800}>
+          <Ionicons name={item.icon} size={120} color="#f72585" style={styles.icon} />
+        </FloatingView>
         <Text style={styles.title}>{item.title}</Text>
         <Text style={styles.description}>{item.description}</Text>
       </View>
@@ -52,7 +59,7 @@ export default function OnboardingScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <FlatList
         data={slides}
         renderItem={renderItem}
@@ -93,14 +100,14 @@ export default function OnboardingScreen({ navigation }: Props) {
             <View style={{ width: 40 }} />
           )}
 
-          <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
+          <AnimatedPressable style={styles.nextButton} onPress={handleNext}>
             <Text style={styles.nextButtonText}>
               {currentIndex === slides.length - 1 ? 'Get Started' : 'Next'}
             </Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
       </View>
-    </View>
+    </AnimatedScreen>
   );
 }
 

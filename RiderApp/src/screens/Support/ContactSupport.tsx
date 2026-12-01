@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Linking, ScrollView, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AnimatedPressable, AnimatedScreen, PulseBadge, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function ContactSupportScreen({ navigation }: any) {
   const handleCallHotline = () => {
@@ -17,71 +18,85 @@ export default function ContactSupportScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Contact Support</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <AnimatedScreen style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation?.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
+          </AnimatedPressable>
+          <Text style={styles.headerTitle}>Contact Support</Text>
+          <View style={{ width: 24 }} />
+        </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Emergency SOS Banner */}
-        <TouchableOpacity style={styles.sosCard} onPress={handleCallSOS}>
-          <Ionicons name="warning" size={32} color="#fff" />
-          <View style={styles.sosTextContainer}>
-            <Text style={styles.sosTitle}>Emergency SOS (Police)</Text>
-            <Text style={styles.sosSub}>Immediate safety assistance for accidents or threats</Text>
-          </View>
-          <Ionicons name="call" size={24} color="#fff" />
-        </TouchableOpacity>
+        <ScrollView contentContainerStyle={styles.content}>
+          {/* Emergency SOS Banner */}
+          <StaggerItem index={0}>
+            <AnimatedPressable style={styles.sosCard} onPress={handleCallSOS}>
+              <PulseBadge active>
+                <Ionicons name="warning" size={32} color="#fff" />
+              </PulseBadge>
+              <View style={styles.sosTextContainer}>
+                <Text style={styles.sosTitle}>Emergency SOS (Police)</Text>
+                <Text style={styles.sosSub}>Immediate safety assistance for accidents or threats</Text>
+              </View>
+              <Ionicons name="call" size={24} color="#fff" />
+            </AnimatedPressable>
+          </StaggerItem>
 
-        <Text style={styles.sectionTitle}>Get in Touch</Text>
+          <Text style={styles.sectionTitle}>Get in Touch</Text>
 
-        <TouchableOpacity style={styles.card} onPress={handleCallHotline}>
-          <View style={[styles.iconBox, { backgroundColor: '#e8f8f0' }]}>
-            <Ionicons name="call" size={24} color="#2ecc71" />
-          </View>
-          <View style={styles.cardTextContainer}>
-            <Text style={styles.cardTitle}>24/7 Driver Helpline</Text>
-            <Text style={styles.cardSub}>Toll-free: 1800-123-456</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#ccc" />
-        </TouchableOpacity>
+          <StaggerItem index={1}>
+            <AnimatedPressable style={styles.card} onPress={handleCallHotline}>
+              <View style={[styles.iconBox, { backgroundColor: '#e8f8f0' }]}>
+                <Ionicons name="call" size={24} color="#2ecc71" />
+              </View>
+              <View style={styles.cardTextContainer}>
+                <Text style={styles.cardTitle}>24/7 Driver Helpline</Text>
+                <Text style={styles.cardSub}>Toll-free: 1800-123-456</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </AnimatedPressable>
+          </StaggerItem>
 
-        <TouchableOpacity style={styles.card} onPress={() => navigation?.navigate('RaiseTicket')}>
-          <View style={[styles.iconBox, { backgroundColor: '#fdeef4' }]}>
-            <Ionicons name="chatbubbles" size={24} color="#f72585" />
-          </View>
-          <View style={styles.cardTextContainer}>
-            <Text style={styles.cardTitle}>Submit Support Ticket</Text>
-            <Text style={styles.cardSub}>Report fare issues, disputes, or account help</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#ccc" />
-        </TouchableOpacity>
+          <StaggerItem index={2}>
+            <AnimatedPressable style={styles.card} onPress={() => navigation?.navigate('RaiseTicket')}>
+              <View style={[styles.iconBox, { backgroundColor: '#fdeef4' }]}>
+                <Ionicons name="chatbubbles" size={24} color="#f72585" />
+              </View>
+              <View style={styles.cardTextContainer}>
+                <Text style={styles.cardTitle}>Submit Support Ticket</Text>
+                <Text style={styles.cardSub}>Report fare issues, disputes, or account help</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </AnimatedPressable>
+          </StaggerItem>
 
-        <TouchableOpacity style={styles.card} onPress={handleEmail}>
-          <View style={[styles.iconBox, { backgroundColor: '#ebf5fb' }]}>
-            <Ionicons name="mail" size={24} color="#3498db" />
-          </View>
-          <View style={styles.cardTextContainer}>
-            <Text style={styles.cardTitle}>Email Partner Support</Text>
-            <Text style={styles.cardSub}>support@drivemate.com</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#ccc" />
-        </TouchableOpacity>
+          <StaggerItem index={3}>
+            <AnimatedPressable style={styles.card} onPress={handleEmail}>
+              <View style={[styles.iconBox, { backgroundColor: '#ebf5fb' }]}>
+                <Ionicons name="mail" size={24} color="#3498db" />
+              </View>
+              <View style={styles.cardTextContainer}>
+                <Text style={styles.cardTitle}>Email Partner Support</Text>
+                <Text style={styles.cardSub}>support@drivemate.com</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </AnimatedPressable>
+          </StaggerItem>
 
-        <TouchableOpacity style={styles.card} onPress={() => navigation?.navigate('FAQs')}>
-          <View style={[styles.iconBox, { backgroundColor: '#fef5e7' }]}>
-            <Ionicons name="help-circle" size={24} color="#f39c12" />
-          </View>
-          <View style={styles.cardTextContainer}>
-            <Text style={styles.cardTitle}>Browse FAQs</Text>
-            <Text style={styles.cardSub}>Quick answers to common questions</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#ccc" />
-        </TouchableOpacity>
-      </ScrollView>
+          <StaggerItem index={4}>
+            <AnimatedPressable style={styles.card} onPress={() => navigation?.navigate('FAQs')}>
+              <View style={[styles.iconBox, { backgroundColor: '#fef5e7' }]}>
+                <Ionicons name="help-circle" size={24} color="#f39c12" />
+              </View>
+              <View style={styles.cardTextContainer}>
+                <Text style={styles.cardTitle}>Browse FAQs</Text>
+                <Text style={styles.cardSub}>Quick answers to common questions</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </AnimatedPressable>
+          </StaggerItem>
+        </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

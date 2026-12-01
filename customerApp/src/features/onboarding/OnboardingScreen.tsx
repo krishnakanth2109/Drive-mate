@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity, FlatList, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+} from '../../components/animations/MotionPrimitives';
 
 const { width, height } = Dimensions.get('window');
 
@@ -36,9 +41,11 @@ export default function OnboardingScreen({ navigation }: Props) {
   const renderItem = ({ item }: any) => {
     return (
       <View style={styles.slide}>
-        <View style={styles.iconContainer}>
-          <Ionicons name={item.icon} size={100} color="#fff" />
-        </View>
+        <FloatingView distance={8} duration={1800}>
+          <View style={styles.iconContainer}>
+            <Ionicons name={item.icon} size={100} color="#fff" />
+          </View>
+        </FloatingView>
         <Text style={styles.title}>{item.title}</Text>
         <Text style={styles.description}>{item.description}</Text>
       </View>
@@ -54,7 +61,7 @@ export default function OnboardingScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <FlatList
         data={slides}
         renderItem={renderItem}
@@ -95,15 +102,15 @@ export default function OnboardingScreen({ navigation }: Props) {
             <View style={{ width: 80 }} />
           )}
 
-          <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
+          <AnimatedPressable style={styles.nextButton} onPress={handleNext}>
             <Text style={styles.nextButtonText}>
               {currentIndex === slides.length - 1 ? 'Get Started' : 'Next'}
             </Text>
             <Ionicons name="arrow-forward" size={20} color="#fff" style={{ marginLeft: 5 }} />
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
       </View>
-    </View>
+    </AnimatedScreen>
   );
 }
 
@@ -123,11 +130,11 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 50,
-    shadowColor: '#f72585',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.3,
     shadowRadius: 20,
@@ -136,13 +143,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#1C1917',
     marginBottom: 15,
     textAlign: 'center',
   },
   description: {
     fontSize: 16,
-    color: '#666',
+    color: '#57534E',
     textAlign: 'center',
     lineHeight: 24,
   },
@@ -162,11 +169,11 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: '#FED7AA',
     marginHorizontal: 5,
   },
   activeDot: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     width: 25,
   },
   buttonContainer: {
@@ -179,18 +186,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   skipText: {
-    color: '#888',
+    color: '#78716C',
     fontSize: 16,
     fontWeight: '600',
   },
   nextButton: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     flexDirection: 'row',
     paddingVertical: 15,
     paddingHorizontal: 30,
     borderRadius: 30,
     alignItems: 'center',
-    shadowColor: '#f72585',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 10,

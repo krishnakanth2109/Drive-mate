@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, TextInput, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 export default function CancelRideScreen() {
   const navigation = useNavigation<any>();
@@ -40,24 +45,29 @@ export default function CancelRideScreen() {
         <View style={{ width: 28 }} />
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.warningText}>
-          Are you sure you want to cancel? If the driver has already made significant progress, you might be charged a small cancellation fee.
-        </Text>
+      <AnimatedScreen style={styles.content}>
+        <StaggerItem index={0}>
+          <Text style={styles.warningText}>
+            Are you sure you want to cancel? If the driver has already made significant progress, you might be charged a small cancellation fee.
+          </Text>
+        </StaggerItem>
 
-        <Text style={styles.title}>Reason for cancellation</Text>
+        <StaggerItem index={1}>
+          <Text style={styles.title}>Reason for cancellation</Text>
+        </StaggerItem>
 
         <View style={styles.reasonsContainer}>
           {reasons.map((reason, index) => (
-            <TouchableOpacity 
-              key={index} 
-              style={[styles.reasonBtn, selectedReason === reason && styles.reasonBtnSelected]}
-              onPress={() => setSelectedReason(reason)}
-            >
-              <Text style={[styles.reasonText, selectedReason === reason && styles.reasonTextSelected]}>
-                {reason}
-              </Text>
-            </TouchableOpacity>
+            <StaggerItem key={index} index={index + 2} delayStep={40}>
+              <AnimatedPressable
+                style={[styles.reasonBtn, selectedReason === reason && styles.reasonBtnSelected]}
+                onPress={() => setSelectedReason(reason)}
+              >
+                <Text style={[styles.reasonText, selectedReason === reason && styles.reasonTextSelected]}>
+                  {reason}
+                </Text>
+              </AnimatedPressable>
+            </StaggerItem>
           ))}
         </View>
 
@@ -70,12 +80,12 @@ export default function CancelRideScreen() {
             multiline
           />
         )}
-      </View>
+      </AnimatedScreen>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.cancelBtn} onPress={handleCancelTrip}>
+        <AnimatedPressable style={styles.cancelBtn} onPress={handleCancelTrip}>
           <Text style={styles.cancelBtnText}>Confirm Cancellation</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
     </SafeAreaView>
   );
@@ -108,17 +118,19 @@ const styles = StyleSheet.create({
   },
   warningText: {
     fontSize: 14,
-    color: '#e67e22',
-    backgroundColor: '#fcf3cf',
+    color: '#C2410C',
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 24,
     lineHeight: 20,
   },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#1C1917',
     marginBottom: 16,
   },
   reasonsContainer: {
@@ -126,27 +138,27 @@ const styles = StyleSheet.create({
   },
   reasonBtn: {
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#FED7AA',
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
     backgroundColor: '#fff',
   },
   reasonBtnSelected: {
-    borderColor: '#4CAF50',
-    backgroundColor: '#e8f5e9',
+    borderColor: '#F97316',
+    backgroundColor: '#FFF7ED',
   },
   reasonText: {
     fontSize: 16,
-    color: '#555',
+    color: '#57534E',
   },
   reasonTextSelected: {
-    color: '#4CAF50',
+    color: '#EA580C',
     fontWeight: 'bold',
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#FED7AA',
     borderRadius: 12,
     padding: 12,
     marginTop: 16,
@@ -157,10 +169,10 @@ const styles = StyleSheet.create({
   footer: {
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: '#FFEDD5',
   },
   cancelBtn: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: 'center',

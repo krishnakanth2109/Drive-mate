@@ -7,6 +7,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
 import { getAuthoritativeWallet, getPaginatedTransactions, getOrCreateWallet } from '../services/walletService.js';
+import { ensureRiderDriverCode } from '../utils/driverCode.js';
 
 const generateId = (): string => crypto.randomBytes(12).toString('hex');
 
@@ -22,7 +23,7 @@ export const resolveRider = async (riderId?: string) => {
   if (!existing) {
     throw new ApiError(404, 'Driver profile not found');
   }
-  return existing;
+  return ensureRiderDriverCode(existing);
 };
 
 // --- PROFILE & VEHICLE & DOCUMENTS & PREFERENCES ---
@@ -55,6 +56,7 @@ export const getRiderProfile = asyncHandler(async (req: AuthenticatedRequest, re
   const responseData = {
     ...riderWithoutPassword,
     _id: rider.id,
+    driverCode: rider.driverCode,
     rating: Number(rider.rating ?? 0),
     walletBalance: authWallet ? Number(authWallet.balance) : Number(rider.walletBalance ?? 0),
     todayEarnings,
@@ -82,7 +84,7 @@ export const updateRiderProfile = asyncHandler(async (req: AuthenticatedRequest,
   });
 
   const { password: _, ...riderWithoutPassword } = updatedRider;
-  res.status(200).json(new ApiResponse(200, { ...riderWithoutPassword, _id: updatedRider.id }, 'Rider profile updated'));
+  res.status(200).json(new ApiResponse(200, { ...riderWithoutPassword, _id: updatedRider.id, driverCode: updatedRider.driverCode }, 'Rider profile updated'));
 });
 
 export const getRiderVehicle = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

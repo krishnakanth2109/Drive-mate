@@ -45,7 +45,7 @@ export function FleetCoachDashboard() {
       ]);
 
       const mapped = (Array.isArray(rawOnboarding) ? rawOnboarding : []).map((d) => ({
-        id: d.id ? `DRV-${d.id.slice(-4).toUpperCase()}` : 'DRV',
+        id: d.driverCode || (d.id ? `DRV-${d.id.slice(-6).toUpperCase()}` : 'DRV'),
         rawId: d.id,
         name: d.driverName || 'Driver Applicant',
         phone: d.driverPhone || 'N/A',

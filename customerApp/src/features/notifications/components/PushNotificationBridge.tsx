@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCustomer } from '../../../context/CustomerContext';
 import { useToast } from '../../../context/ToastContext';
 import { socket } from '../../../services/api';
 import { flushPendingNavigation } from '../../../app/navigation/navigationRef';
 import {
+  getNotificationsModule,
   registerForCustomerPushNotifications,
   syncRefreshedPushToken,
   handleNotificationResponse,
@@ -34,6 +34,9 @@ export const PushNotificationBridge: React.FC = () => {
 
     let cancelled = false;
     (async () => {
+      const Notifications = getNotificationsModule();
+      if (!Notifications) return;
+
       if (currentUser?.pushEnabled !== false) {
         await registerForCustomerPushNotifications({ promptPermission: true });
       }
@@ -53,42 +56,55 @@ export const PushNotificationBridge: React.FC = () => {
 
   // Subscribe to foreground, tap, token-refresh, and deduplicated realtime notification events
   useEffect(() => {
-    const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
-      const content = notification?.request?.content;
-      const data = (content?.data || {}) as Record<string, any>;
-      const dedupId = String(data?.notificationId || notification?.request?.identifier || '');
-      if (dedupId && markPushNotificationSeen(dedupId)) {
-        return;
-      }
+    const Notifications = getNotificationsModule();
 
-      if (content?.title || content?.body) {
-        const category = String(data?.category || data?.type || '');
-        const toastType =
-          category === 'payment_failed'
-            ? 'error'
-            : category === 'ride_completed' || category === 'wallet_topup' || category === 'payment_success'
-              ? 'success'
-              : 'info';
+    const receivedSub = Notifications
+      ? Notifications.addNotificationReceivedListener((notification) => {
+          const content = notification?.request?.content;
+          const data = (content?.data || {}) as Record<string, any>;
+          const dedupId = String(data?.notificationId || notification?.request?.identifier || '');
+          if (dedupId && markPushNotificationSeen(dedupId)) {
+            return;
+          }
 
-        showToast({
-          title: content.title || 'DriveMate Update',
-          message: content.body || '',
-          type: toastType,
+          if (content?.title || content?.body) {
+            const category = String(data?.category || data?.type || '');
+            const toastType =
+              category === 'payment_failed'
+                ? 'error'
+                : category === 'ride_completed' || category === 'wallet_topup' || category === 'payment_success'
+                  ? 'success'
+                  : 'info';
+
+            showToast({
+              title: content.title || 'DriveMate Update',
+              message: content.body || '',
+              type: toastType,
+            });
+          }
+        })
+      : null;
+
+    const responseSub = Notifications
+      ? Notifications.addNotificationResponseReceivedListener((response) => {
+          handleNotificationResponse(response).catch(() => null);
+        })
+      : null;
+
+    let tokenRefreshSub: { remove: () => void } | null = null;
+    if (Notifications) {
+      try {
+        tokenRefreshSub = Notifications.addPushTokenListener((pushToken) => {
+          const nextToken =
+            typeof pushToken?.data === 'string'
+              ? pushToken.data
+              : JSON.stringify(pushToken?.data || '');
+          syncRefreshedPushToken(nextToken).catch(() => null);
         });
+      } catch (err: any) {
+        console.warn('[PushNotifications] Token listener unavailable:', err?.message || err);
       }
-    });
-
-    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
-      handleNotificationResponse(response).catch(() => null);
-    });
-
-    const tokenRefreshSub = Notifications.addPushTokenListener((pushToken) => {
-      const nextToken =
-        typeof pushToken?.data === 'string'
-          ? pushToken.data
-          : JSON.stringify(pushToken?.data || '');
-      syncRefreshedPushToken(nextToken).catch(() => null);
-    });
+    }
 
     const onSocketNotification = (payload: any) => {
       const notifId = payload?._id || payload?.id || payload?.data?.notificationId;
@@ -107,9 +123,9 @@ export const PushNotificationBridge: React.FC = () => {
     socket.on('notification', onSocketNotification);
 
     return () => {
-      receivedSub.remove();
-      responseSub.remove();
-      tokenRefreshSub.remove();
+      receivedSub?.remove();
+      responseSub?.remove();
+      tokenRefreshSub?.remove();
       socket.off('notification', onSocketNotification);
     };
   }, [showToast]);

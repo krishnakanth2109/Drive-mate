@@ -16,6 +16,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
+import { ensureRiderDriverCode } from '../utils/driverCode.js';
 
 const generateId = (): string => crypto.randomBytes(12).toString('hex');
 
@@ -496,20 +497,25 @@ export const acceptRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
     },
   };
 
-  const vehicleObj = (rider.vehicle as any) || {};
+  const resolvedRider = await ensureRiderDriverCode(rider);
+  const vehicleObj = (resolvedRider.vehicle as any) || {};
 
   if (req.io && updatedRide.customerId) {
     req.io.to(updatedRide.customerId).emit('ride_accepted', {
       ride: clientRide,
       rider: {
-        name: rider.name,
-        phone: rider.phone,
+        id: resolvedRider.id,
+        _id: resolvedRider.id,
+        driverCode: resolvedRider.driverCode,
+        name: resolvedRider.name,
+        phone: resolvedRider.phone,
+        rating: Number(resolvedRider.rating ?? 4.9),
         vehicle: `${vehicleObj.model || 'Vehicle'} (${vehicleObj.plate || 'XX-XX-XXXX'})`,
-        vehicleType: rider.vehicleType || 'bike',
+        vehicleType: resolvedRider.vehicleType || 'bike',
         location: {
           type: 'Point',
-          coordinates: [rider.currentLng ?? 0, rider.currentLat ?? 0],
-          heading: rider.heading,
+          coordinates: [resolvedRider.currentLng ?? 0, resolvedRider.currentLat ?? 0],
+          heading: resolvedRider.heading,
         },
       },
     });
@@ -1064,6 +1070,7 @@ const formatRideWithParties = (r: any) => ({
     ? {
         ...r.rider,
         _id: r.rider.id,
+        driverCode: r.rider.driverCode || `DRV-${r.rider.id.slice(-6).toUpperCase()}`,
         rating: r.rider.rating !== null && r.rider.rating !== undefined ? Number(r.rider.rating) : 0,
       }
     : null,
@@ -1152,7 +1159,7 @@ export const getCustomerHistory = asyncHandler(async (req: AuthenticatedRequest,
       where: whereClause,
       include: {
         rider: {
-          select: { id: true, name: true, phone: true, vehicle: true, vehicleType: true, rating: true },
+          select: { id: true, driverCode: true, name: true, phone: true, vehicle: true, vehicleType: true, rating: true },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -1195,7 +1202,7 @@ export const getCustomerActiveRide = asyncHandler(async (req: AuthenticatedReque
     orderBy: { createdAt: 'desc' },
     include: {
       rider: {
-        select: { id: true, name: true, phone: true, vehicle: true, vehicleType: true, rating: true },
+        select: { id: true, driverCode: true, name: true, phone: true, vehicle: true, vehicleType: true, rating: true },
       },
     },
   });
@@ -1213,7 +1220,7 @@ export const getRideById = asyncHandler(async (req: AuthenticatedRequest, res: R
     where: { id },
     include: {
       customer: { select: { id: true, name: true, phone: true } },
-      rider: { select: { id: true, name: true, phone: true, vehicle: true, vehicleType: true, rating: true } },
+      rider: { select: { id: true, driverCode: true, name: true, phone: true, vehicle: true, vehicleType: true, rating: true } },
     },
   });
 

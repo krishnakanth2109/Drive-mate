@@ -6,6 +6,7 @@ export interface LocationData {
 
 export interface User {
   _id: string;
+  driverCode?: string;
   name: string;
   email: string;
   phone?: string;
@@ -105,6 +106,8 @@ export interface RiderPreferences {
 
 export interface RiderProfile {
   _id: string;
+  id?: string;
+  driverCode?: string;
   name: string;
   email: string;
   phone: string;

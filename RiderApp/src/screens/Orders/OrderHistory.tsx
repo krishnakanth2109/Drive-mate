@@ -3,6 +3,12 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Act
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { Ride } from '../../services/types';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+  StaggerItem,
+} from '../../components/animations/MotionPrimitives';
 
 export default function HistoryScreen({ navigation }: any) {
   const [history, setHistory] = useState<Ride[]>([]);
@@ -25,7 +31,7 @@ export default function HistoryScreen({ navigation }: any) {
     fetchHistory();
   }, [fetchHistory]);
 
-  const renderItem = ({ item }: { item: any }) => {
+  const renderItem = ({ item, index }: { item: any; index: number }) => {
     const isCompleted = item.status === 'completed';
     const dateFormatted = item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', {
       month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -35,7 +41,8 @@ export default function HistoryScreen({ navigation }: any) {
     const dropText = item.drop?.address || 'Dropoff Location';
 
     return (
-      <TouchableOpacity
+      <StaggerItem index={index} delayStep={45}>
+      <AnimatedPressable
         style={styles.card}
         activeOpacity={0.8}
         onPress={() => navigation.navigate('OrderDetails', { rideId: item._id, ride: item })}
@@ -56,12 +63,13 @@ export default function HistoryScreen({ navigation }: any) {
           <Text style={styles.vehicleType}>{item.vehicleType ? item.vehicleType.toUpperCase() : 'BIKE'}</Text>
           <Text style={styles.price}>₹{item.fare || 0}</Text>
         </View>
-      </TouchableOpacity>
+      </AnimatedPressable>
+      </StaggerItem>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <AnimatedScreen style={styles.container}>
       <Text style={styles.title}>Ride History</Text>
       
       {loading ? (
@@ -80,14 +88,16 @@ export default function HistoryScreen({ navigation }: any) {
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Ionicons name="car-outline" size={60} color="#ccc" />
+              <FloatingView distance={5}>
+                <Ionicons name="car-outline" size={60} color="#ccc" />
+              </FloatingView>
               <Text style={styles.emptyText}>No rides completed yet</Text>
               <Text style={styles.emptySub}>Go online on the dashboard to accept requests.</Text>
             </View>
           }
         />
       )}
-    </View>
+    </AnimatedScreen>
   );
 }
 

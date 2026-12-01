@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { RiderDocument } from '../../services/types';
 import { extractApiErrorMessage } from '../../services/api';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function DocumentsScreen({ navigation }: any) {
   const [docs, setDocs] = useState<RiderDocument[]>([]);
@@ -76,27 +77,30 @@ export default function DocumentsScreen({ navigation }: any) {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchDocs(); }} colors={['#f72585']} />}
-    >
-      <View style={styles.header}>
-        <Ionicons name="document-text" size={48} color="#3b5998" />
-        <Text style={styles.headerTitle}>Document Verification</Text>
-        <Text style={styles.headerSub}>Upload clear photos of your original documents to activate your account fully.</Text>
+    <AnimatedScreen style={{ flex: 1, backgroundColor: '#f8f8f8' }}>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchDocs(); }} colors={['#f72585']} />}
+      >
+        <View style={styles.header}>
+          <Ionicons name="document-text" size={48} color="#3b5998" />
+          <Text style={styles.headerTitle}>Document Verification</Text>
+          <Text style={styles.headerSub}>Upload clear photos of your original documents to activate your account fully.</Text>
 
-        <TouchableOpacity
-          style={styles.wizardCta}
-          onPress={() => navigation?.navigate('DriverOnboardingWizard')}
-        >
-          <Ionicons name="shield-checkmark" size={20} color="#fff" style={{ marginRight: 8 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.wizardCtaTitle}>7-Step Driver Onboarding Wizard</Text>
-            <Text style={styles.wizardCtaSub}>Automated KYC, PAN & RC Sandbox Verification</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#fff" />
-        </TouchableOpacity>
-      </View>
+          <StaggerItem index={0} style={{ width: '100%' }}>
+            <AnimatedPressable
+              style={styles.wizardCta}
+              onPress={() => navigation?.navigate('DriverOnboardingWizard')}
+            >
+              <Ionicons name="shield-checkmark" size={20} color="#fff" style={{ marginRight: 8 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.wizardCtaTitle}>7-Step Driver Onboarding Wizard</Text>
+                <Text style={styles.wizardCtaSub}>Automated KYC, PAN & RC Sandbox Verification</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#fff" />
+            </AnimatedPressable>
+          </StaggerItem>
+        </View>
 
       <View style={styles.list}>
         {loading && !refreshing ? (
@@ -119,31 +123,33 @@ export default function DocumentsScreen({ navigation }: any) {
             </Text>
           </View>
         ) : (
-          docs.map((doc) => {
+          docs.map((doc, index) => {
             const color = getStatusColor(doc.status);
             const icon = getStatusIcon(doc.status);
             return (
-              <TouchableOpacity key={doc.id} style={styles.docCard} onPress={() => handleOpenDoc(doc)}>
-                <View style={styles.docLeft}>
-                  <Ionicons name="document-outline" size={24} color="#555" style={{ marginRight: 12 }} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.docTitle}>{doc.title}</Text>
-                    {doc.documentNumber ? (
-                      <Text style={styles.docSub}>{doc.documentNumber}</Text>
-                    ) : null}
-                    {doc.expiryDate ? (
-                      <Text style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                        Expires: {new Date(doc.expiryDate).toLocaleDateString('en-IN')}
-                      </Text>
-                    ) : null}
-                    <View style={styles.statusRow}>
-                      <Ionicons name={icon as any} size={14} color={color} />
-                      <Text style={[styles.docStatus, { color }]}>{doc.status}</Text>
+              <StaggerItem key={doc.id} index={index + 1}>
+                <AnimatedPressable style={styles.docCard} onPress={() => handleOpenDoc(doc)}>
+                  <View style={styles.docLeft}>
+                    <Ionicons name="document-outline" size={24} color="#555" style={{ marginRight: 12 }} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.docTitle}>{doc.title}</Text>
+                      {doc.documentNumber ? (
+                        <Text style={styles.docSub}>{doc.documentNumber}</Text>
+                      ) : null}
+                      {doc.expiryDate ? (
+                        <Text style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                          Expires: {new Date(doc.expiryDate).toLocaleDateString('en-IN')}
+                        </Text>
+                      ) : null}
+                      <View style={styles.statusRow}>
+                        <Ionicons name={icon as any} size={14} color={color} />
+                        <Text style={[styles.docStatus, { color }]}>{doc.status}</Text>
+                      </View>
                     </View>
                   </View>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color="#ccc" />
-              </TouchableOpacity>
+                  <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                </AnimatedPressable>
+              </StaggerItem>
             );
           })
         )}
@@ -175,6 +181,7 @@ export default function DocumentsScreen({ navigation }: any) {
         </View>
       </Modal>
     </ScrollView>
+    </AnimatedScreen>
   );
 }
 

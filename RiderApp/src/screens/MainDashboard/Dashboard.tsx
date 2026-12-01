@@ -12,9 +12,11 @@ import {
   ActivityIndicator,
   ScrollView,
   Linking,
+  Clipboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AnimatedPressable, PulseBadge, StaggerItem } from '../../components/animations/MotionPrimitives';
 import RiderWebMapView from '../../components/RiderWebMapView';
 import SwipeButton from '../../components/SwipeButton';
 import DriverInRideSupportModal from '../../components/DriverInRideSupportModal';
@@ -128,7 +130,7 @@ const HeaderToggle = ({
   onToggleTraffic: () => void;
   todayEarnings: number;
 }) => {
-  const { isOnline, toggleOnline, surgeStatus, refreshSurgeStatus } = useRider();
+  const { isOnline, driverCode, toggleOnline, surgeStatus, refreshSurgeStatus } = useRider();
   const { showToast } = useToast();
   const [goToArea, setGoToArea] = useState<any>(null);
   const [unreadNotifs, setUnreadNotifs] = useState<number>(0);
@@ -180,65 +182,74 @@ const HeaderToggle = ({
   return (
     <View style={styles.headerWrapper} pointerEvents="box-none">
       {/* Main Command Card */}
-      <View style={[styles.headerContainer, isOnline ? styles.headerOn : styles.headerOff]}>
-        <TouchableOpacity onPress={() => navigation.openDrawer()} style={styles.menuButton} activeOpacity={0.7}>
-          <Ionicons name="menu" size={22} color="#ffffff" />
-        </TouchableOpacity>
+      <StaggerItem index={0} slideDistance={12}>
+        <View style={[styles.headerContainer, isOnline ? styles.headerOn : styles.headerOff]}>
+          <AnimatedPressable onPress={() => navigation.openDrawer()} style={styles.menuButton}>
+            <Ionicons name="menu" size={22} color="#ffffff" />
+          </AnimatedPressable>
 
-        <View style={{ flex: 1, paddingHorizontal: 4 }}>
-          <View style={styles.statusInline}>
-            <View style={[styles.dutyDot, { backgroundColor: isOnline ? '#34d399' : '#94a3b8' }]} />
-            <Text style={styles.headerTitle}>{isOnline ? 'DUTY ONLINE' : 'DUTY OFFLINE'}</Text>
+          <View style={{ flex: 1, paddingHorizontal: 4 }}>
+            <View style={styles.statusInline}>
+              <PulseBadge active={isOnline}>
+                <View style={[styles.dutyDot, { backgroundColor: isOnline ? '#34d399' : '#94a3b8' }]} />
+              </PulseBadge>
+              <Text style={styles.headerTitle}>{isOnline ? 'DUTY ONLINE' : 'DUTY OFFLINE'}</Text>
+            </View>
+            <Text style={styles.headerSub} numberOfLines={1}>
+              {isOnline
+                ? `${driverCode ? `ID: ${driverCode} • ` : ''}Today ₹${todayEarnings.toFixed(0)} • Listening`
+                : `${driverCode ? `ID: ${driverCode} • ` : ''}Toggle duty ON to receive requests`}
+            </Text>
           </View>
-          <Text style={styles.headerSub} numberOfLines={1}>
-            {isOnline
-              ? `Today ₹${todayEarnings.toFixed(0)} • Listening for pickups`
-              : 'Toggle duty ON to receive requests'}
-          </Text>
+
+          <AnimatedPressable
+            onPress={() => navigation.navigate('Notifications')}
+            style={styles.notifButton}
+            accessibilityLabel="Open Notifications"
+          >
+            <Ionicons name="notifications-outline" size={20} color="#ffffff" />
+            {unreadNotifs > 0 && (
+              <PulseBadge active style={{ position: 'absolute', top: 7, right: 7 }}>
+                <View style={[styles.notifDot, { position: 'relative', top: 0, right: 0 }]} />
+              </PulseBadge>
+            )}
+          </AnimatedPressable>
+
+          <Switch
+            trackColor={{ false: '#475569', true: '#10b981' }}
+            thumbColor="#ffffff"
+            onValueChange={handleToggleOnline}
+            value={isOnline}
+          />
         </View>
-
-        <TouchableOpacity
-          onPress={() => navigation.navigate('Notifications')}
-          style={styles.notifButton}
-          activeOpacity={0.7}
-          accessibilityLabel="Open Notifications"
-        >
-          <Ionicons name="notifications-outline" size={20} color="#ffffff" />
-          {unreadNotifs > 0 && <View style={styles.notifDot} />}
-        </TouchableOpacity>
-
-        <Switch
-          trackColor={{ false: '#475569', true: '#10b981' }}
-          thumbColor="#ffffff"
-          onValueChange={handleToggleOnline}
-          value={isOnline}
-        />
-      </View>
+      </StaggerItem>
 
       {/* Surge & Traffic Telemetry Pill Row */}
-      <View style={styles.telemetryStrip}>
-        <TouchableOpacity
-          style={[styles.surgeChip, isSurgeHot ? styles.surgeChipHot : styles.surgeChipNormal]}
-          onPress={refreshSurgeStatus}
-          activeOpacity={0.82}
-        >
-          <Ionicons name={isSurgeHot ? 'flame' : 'pulse'} size={13} color={isSurgeHot ? '#fb7185' : '#34d399'} />
-          <Text style={styles.surgeChipText} numberOfLines={1}>
-            {isSurgeHot
-              ? `${multiplier.toFixed(1)}x Surge • ${surgeStatus?.demandLevel || 'High'} User Traffic`
-              : `${surgeStatus?.trafficLevel || 'Smooth'} Traffic • ${surgeStatus?.activeRequestsNearby ?? 0} nearby requests`}
-          </Text>
-        </TouchableOpacity>
+      <StaggerItem index={1} slideDistance={10}>
+        <View style={styles.telemetryStrip}>
+          <AnimatedPressable
+            style={[styles.surgeChip, isSurgeHot ? styles.surgeChipHot : styles.surgeChipNormal]}
+            onPress={refreshSurgeStatus}
+          >
+            <PulseBadge active={isSurgeHot}>
+              <Ionicons name={isSurgeHot ? 'flame' : 'pulse'} size={13} color={isSurgeHot ? '#fb7185' : '#34d399'} />
+            </PulseBadge>
+            <Text style={styles.surgeChipText} numberOfLines={1}>
+              {isSurgeHot
+                ? `${multiplier.toFixed(1)}x Surge • ${surgeStatus?.demandLevel || 'High'} User Traffic`
+                : `${surgeStatus?.trafficLevel || 'Smooth'} Traffic • ${surgeStatus?.activeRequestsNearby ?? 0} nearby requests`}
+            </Text>
+          </AnimatedPressable>
 
-        <TouchableOpacity
-          style={[styles.trafficChipBtn, showTraffic && styles.trafficChipBtnActive]}
-          onPress={onToggleTraffic}
-          activeOpacity={0.82}
-        >
-          <Ionicons name="layers" size={13} color={showTraffic ? '#ffffff' : '#0f172a'} />
-          <Text style={[styles.trafficChipText, showTraffic && { color: '#ffffff' }]}>Traffic</Text>
-        </TouchableOpacity>
-      </View>
+          <AnimatedPressable
+            style={[styles.trafficChipBtn, showTraffic && styles.trafficChipBtnActive]}
+            onPress={onToggleTraffic}
+          >
+            <Ionicons name="layers" size={13} color={showTraffic ? '#ffffff' : '#0f172a'} />
+            <Text style={[styles.trafficChipText, showTraffic && { color: '#ffffff' }]}>Traffic</Text>
+          </AnimatedPressable>
+        </View>
+      </StaggerItem>
 
       {/* Floating Active Go-To-Area Corridor Banner */}
       {isOnline && goToArea && (
@@ -266,6 +277,7 @@ const HeaderToggle = ({
 const BottomPanel = ({ navigation }: { navigation: any }) => {
   const {
     isOnline,
+    driverCode,
     toggleOnline,
     surgeStatus,
     incomingRequest,
@@ -321,7 +333,7 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
     const cleanDisplayId = (activeRide as any)?.displayId || `DM-${rawId.slice(-6).toUpperCase()}`;
 
     return (
-      <View style={styles.panel}>
+      <StaggerItem index={0} slideDistance={18} style={styles.panel}>
         <View style={styles.handle} />
         <View style={styles.rideIdTopBar}>
           <TouchableOpacity
@@ -476,7 +488,7 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
             </View>
           </View>
         </Modal>
-      </View>
+      </StaggerItem>
     );
   }
 
@@ -486,16 +498,18 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
     const hasSurge = reqSurge > 1.04;
 
     return (
-      <View style={[styles.panel, styles.requestPanel]}>
+      <StaggerItem index={0} slideDistance={20} style={[styles.panel, styles.requestPanel]}>
         <View style={styles.handle} />
 
         <View style={styles.requestTopRow}>
           <Text style={styles.requestTitle}>New Ride Request</Text>
           {hasSurge && (
-            <View style={styles.requestSurgeBadge}>
-              <Ionicons name="flame" size={13} color="#ffffff" />
-              <Text style={styles.requestSurgeText}>{reqSurge.toFixed(1)}x SURGE BONUS</Text>
-            </View>
+            <PulseBadge active>
+              <View style={styles.requestSurgeBadge}>
+                <Ionicons name="flame" size={13} color="#ffffff" />
+                <Text style={styles.requestSurgeText}>{reqSurge.toFixed(1)}x SURGE BONUS</Text>
+              </View>
+            </PulseBadge>
           )}
         </View>
 
@@ -533,7 +547,7 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
         </View>
 
         <View style={styles.actionRow}>
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.btn, styles.rejectBtn]}
             onPress={() => {
               rejectRide();
@@ -541,8 +555,8 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
             }}
           >
             <Text style={styles.rejectText}>Skip</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </AnimatedPressable>
+          <AnimatedPressable
             style={[styles.btn, styles.acceptBtn]}
             onPress={() => {
               acceptRide();
@@ -550,9 +564,9 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
             }}
           >
             <Text style={styles.btnText}>Accept Ride • ₹{incomingRequest.fare}</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
-      </View>
+      </StaggerItem>
     );
   }
 
@@ -562,14 +576,29 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
   const hotZones = surgeStatus?.hotZones || [];
 
   return (
-    <View style={styles.panel}>
+    <StaggerItem index={0} slideDistance={18} style={styles.panel}>
       <View style={styles.handle} />
 
       <View style={styles.idleHeaderRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.panelTitle}>
-            {isOnline ? 'Scanning High-Demand Areas...' : 'You are Currently Offline'}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Text style={styles.panelTitle}>
+              {isOnline ? 'Scanning High-Demand Areas...' : 'You are Currently Offline'}
+            </Text>
+            {driverCode ? (
+              <TouchableOpacity
+                style={styles.dashboardDriverIdChip}
+                activeOpacity={0.8}
+                onPress={() => {
+                  Clipboard.setString(driverCode);
+                  showToast({ title: 'Driver ID Copied', message: `${driverCode} copied to clipboard`, type: 'success' });
+                }}
+              >
+                <Ionicons name="id-card-outline" size={12} color="#f72585" />
+                <Text style={styles.dashboardDriverIdText}>{driverCode}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
           <Text style={styles.idleSubText}>
             {isSurgeHot
               ? `${multiplier.toFixed(1)}x Surge active • ${surgeStatus?.reason}`
@@ -577,9 +606,9 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
           </Text>
         </View>
         {!isOnline && (
-          <TouchableOpacity style={styles.goOnlineQuickBtn} onPress={toggleOnline} activeOpacity={0.85}>
+          <AnimatedPressable style={styles.goOnlineQuickBtn} onPress={toggleOnline}>
             <Text style={styles.goOnlineQuickText}>Go Online</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         )}
       </View>
 
@@ -587,35 +616,37 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
         <View style={{ marginTop: 10 }}>
           <Text style={styles.hotspotSectionLabel}>LIVE USER TRAFFIC & SURGE HOTSPOTS</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {hotZones.map((zone) => {
+            {hotZones.map((zone, idx) => {
               const hot = zone.surgeMultiplier > 1.05;
               return (
-                <TouchableOpacity
-                  key={zone.id}
-                  style={[styles.zoneCard, hot && styles.zoneCardHot]}
-                  onPress={() => navigation.navigate('GoToArea')}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.zoneCardTop}>
-                    <Text style={styles.zoneCardName} numberOfLines={1}>
-                      {zone.name}
-                    </Text>
-                    <View style={[styles.zoneMultPill, hot ? styles.zoneMultHot : styles.zoneMultNormal]}>
-                      <Text style={[styles.zoneMultText, hot ? { color: '#f72585' } : { color: '#059669' }]}>
-                        {zone.surgeMultiplier.toFixed(1)}x
+                <StaggerItem key={zone.id} index={idx} delayStep={45}>
+                  <AnimatedPressable
+                    style={[styles.zoneCard, hot && styles.zoneCardHot]}
+                    onPress={() => navigation.navigate('GoToArea')}
+                  >
+                    <View style={styles.zoneCardTop}>
+                      <Text style={styles.zoneCardName} numberOfLines={1}>
+                        {zone.name}
                       </Text>
+                      <PulseBadge active={hot}>
+                        <View style={[styles.zoneMultPill, hot ? styles.zoneMultHot : styles.zoneMultNormal]}>
+                          <Text style={[styles.zoneMultText, hot ? { color: '#f72585' } : { color: '#059669' }]}>
+                            {zone.surgeMultiplier.toFixed(1)}x
+                          </Text>
+                        </View>
+                      </PulseBadge>
                     </View>
-                  </View>
-                  <Text style={styles.zoneCardMeta}>
-                    {zone.demandLevel} • {zone.pendingRiders} riders waiting
-                  </Text>
-                </TouchableOpacity>
+                    <Text style={styles.zoneCardMeta}>
+                      {zone.demandLevel} • {zone.pendingRiders} riders waiting
+                    </Text>
+                  </AnimatedPressable>
+                </StaggerItem>
               );
             })}
           </ScrollView>
         </View>
       )}
-    </View>
+    </StaggerItem>
   );
 };
 
@@ -623,12 +654,12 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
 // MAIN DASHBOARD SCREEN
 // ─────────────────────────────────────────────
 export default function RiderDashboard({ navigation }: any) {
+  const { refreshRiderProfile } = useRider();
   const [showTraffic, setShowTraffic] = useState(true);
   const [todayEarnings, setTodayEarnings] = useState(0);
 
   useEffect(() => {
-    riderService
-      .getProfile()
+    refreshRiderProfile()
       .then((profile) => {
         if (profile?.todayEarnings != null) {
           setTodayEarnings(Number(profile.todayEarnings) || 0);
@@ -651,25 +682,27 @@ export default function RiderDashboard({ navigation }: any) {
       </View>
 
       <View style={styles.floatingShortcutsContainer} pointerEvents="box-none">
-        <TouchableOpacity
-          style={styles.floatingShortcutBtn}
-          onPress={() => navigation.navigate('GoToArea')}
-          activeOpacity={0.82}
-          accessibilityLabel="Open Go To Area"
-        >
-          <Ionicons name="navigate-circle" size={18} color="#f72585" />
-          <Text style={styles.floatingShortcutText}>Go To Area</Text>
-        </TouchableOpacity>
+        <StaggerItem index={0} slideDistance={10}>
+          <AnimatedPressable
+            style={styles.floatingShortcutBtn}
+            onPress={() => navigation.navigate('GoToArea')}
+            accessibilityLabel="Open Go To Area"
+          >
+            <Ionicons name="navigate-circle" size={18} color="#f72585" />
+            <Text style={styles.floatingShortcutText}>Go To Area</Text>
+          </AnimatedPressable>
+        </StaggerItem>
 
-        <TouchableOpacity
-          style={styles.floatingShortcutBtn}
-          onPress={() => navigation.navigate('Performance')}
-          activeOpacity={0.82}
-          accessibilityLabel="Open Performance Hub"
-        >
-          <Ionicons name="trophy" size={16} color="#f59e0b" />
-          <Text style={styles.floatingShortcutText}>Score</Text>
-        </TouchableOpacity>
+        <StaggerItem index={1} slideDistance={10}>
+          <AnimatedPressable
+            style={styles.floatingShortcutBtn}
+            onPress={() => navigation.navigate('Performance')}
+            accessibilityLabel="Open Performance Hub"
+          >
+            <Ionicons name="trophy" size={16} color="#f59e0b" />
+            <Text style={styles.floatingShortcutText}>Score</Text>
+          </AnimatedPressable>
+        </StaggerItem>
       </View>
 
       <View style={styles.bottomContainer}>
@@ -863,6 +896,23 @@ const styles = StyleSheet.create({
   },
   requestPanel: { borderTopWidth: 4, borderColor: '#f72585' },
   panelTitle: { fontSize: 17.5, fontWeight: '900', color: '#0f172a' },
+  dashboardDriverIdChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#fff1f5',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  dashboardDriverIdText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#be185d',
+    letterSpacing: 0.4,
+  },
 
   idleHeaderRow: {
     flexDirection: 'row',

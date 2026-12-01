@@ -81,7 +81,12 @@ export function DriversFleetView() {
             {r.name}
             {r.status === 'active' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
           </div>
-          <div className="text-xs text-neutral-400 font-mono">{r.id || r._id} • {r.phone}</div>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className="text-[11px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded">
+              {r.driverCode || `DRV-${String(r.id || r._id || '').slice(-6).toUpperCase()}`}
+            </span>
+            <span className="text-xs text-neutral-400 font-mono">• {r.phone}</span>
+          </div>
         </div>
       )
     },
@@ -183,8 +188,8 @@ export function DriversFleetView() {
         columns={columns}
         data={drivers}
         loading={loading}
-        searchPlaceholder="Search drivers by name, phone, plate, or vehicle..."
-        searchKeys={['name', 'phone', 'vehiclePlate', 'vehicleModel', 'vehicleType', 'id', '_id']}
+        searchPlaceholder="Search drivers by name, Driver ID, phone, plate, or vehicle..."
+        searchKeys={['name', 'driverCode', 'phone', 'vehiclePlate', 'vehicleModel', 'vehicleType', 'id', '_id']}
       />
 
       {/* Driver Detail Inspection Modal */}
@@ -193,7 +198,7 @@ export function DriversFleetView() {
           isOpen={Boolean(selectedDriver)}
           onClose={() => setSelectedDriver(null)}
           title={`Driver Partner Profile: ${selectedDriver.name}`}
-          subtitle={`Rider ID: ${selectedDriver.id || selectedDriver._id} • ${selectedDriver.vehicleModel}`}
+          subtitle={`Driver ID: ${selectedDriver.driverCode || selectedDriver.id || selectedDriver._id} • ${selectedDriver.vehicleModel}`}
           badge={<StatusPill status={selectedDriver.status} size="sm" />}
           actions={
             <div className="flex gap-2">

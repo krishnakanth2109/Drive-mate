@@ -2,6 +2,12 @@ import React, { useState, useRef } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+  StaggerItem,
+} from '../../components/animations/MotionPrimitives';
 
 export default function OTPVerificationScreen({ navigation, route }: any) {
   const email = route?.params?.email || '';
@@ -62,13 +68,19 @@ export default function OTPVerificationScreen({ navigation, route }: any) {
         <Ionicons name="arrow-back" size={24} color="#fff" />
       </TouchableOpacity>
 
-      <View style={styles.content}>
-        <Ionicons name="lock-closed-outline" size={80} color="#f72585" style={styles.icon} />
+      <AnimatedScreen style={styles.content}>
+        <StaggerItem index={0}>
+          <FloatingView distance={6}>
+            <Ionicons name="lock-closed-outline" size={80} color="#f72585" style={styles.icon} />
+          </FloatingView>
+        </StaggerItem>
         
-        <Text style={styles.title}>Verification</Text>
-        <Text style={styles.subtitle}>
-          Enter the 4-digit code sent to {email || 'your email'}.
-        </Text>
+        <StaggerItem index={1} style={{ alignItems: 'center' }}>
+          <Text style={styles.title}>Verification</Text>
+          <Text style={styles.subtitle}>
+            Enter the 4-digit code sent to {email || 'your email'}.
+          </Text>
+        </StaggerItem>
 
         <View style={styles.otpContainer}>
           {otp.map((digit: string, index: number) => (
@@ -89,9 +101,9 @@ export default function OTPVerificationScreen({ navigation, route }: any) {
           ))}
         </View>
 
-        <TouchableOpacity style={styles.verifyButton} onPress={handleVerify} disabled={loading}>
+        <AnimatedPressable style={styles.verifyButton} onPress={handleVerify} disabled={loading}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.verifyButtonText}>Verify Now</Text>}
-        </TouchableOpacity>
+        </AnimatedPressable>
 
         <View style={styles.resendContainer}>
           <Text style={styles.resendText}>Didn't receive the code? </Text>
@@ -99,7 +111,7 @@ export default function OTPVerificationScreen({ navigation, route }: any) {
             <Text style={styles.resendLink}>Resend</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </AnimatedScreen>
     </KeyboardAvoidingView>
   );
 }

@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, RefreshControl, LayoutAnimation } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
 import { SupportFaq } from '../../services/types';
+import { AnimatedPressable, AnimatedScreen, FloatingView, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function SupportScreen({ navigation }: any) {
   const [faqs, setFaqs] = useState<SupportFaq[]>([]);
@@ -25,58 +26,65 @@ export default function SupportScreen({ navigation }: any) {
   }, [fetchFaqs]);
 
   const toggleExpand = (id: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setExpandedId(prev => (prev === id ? null : id));
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchFaqs(); }} colors={['#e74c3c']} />}
-    >
-      <View style={styles.header}>
-        <Ionicons name="headset" size={60} color="#fff" />
-        <Text style={styles.headerTitle}>Driver Support</Text>
-      </View>
+    <AnimatedScreen style={{ flex: 1, backgroundColor: '#f8f8f8' }}>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchFaqs(); }} colors={['#e74c3c']} />}
+      >
+        <View style={styles.header}>
+          <FloatingView distance={5} duration={2600}>
+            <Ionicons name="headset" size={60} color="#fff" />
+          </FloatingView>
+          <Text style={styles.headerTitle}>Driver Support</Text>
+        </View>
 
-      <View style={styles.quickActions}>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => Linking.openURL('tel:1800123456')}>
-          <Ionicons name="call" size={24} color="#1a1a2e" />
-          <Text style={styles.actionText}>Call Us</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.actionBtn}
-          onPress={() => navigation?.navigate('RaiseTicket')}
-        >
-          <Ionicons name="chatbubbles" size={24} color="#1a1a2e" />
-          <Text style={styles.actionText}>Raise Ticket</Text>
-        </TouchableOpacity>
-      </View>
+        <StaggerItem index={0} style={styles.quickActions}>
+          <AnimatedPressable style={styles.actionBtn} onPress={() => Linking.openURL('tel:1800123456')}>
+            <Ionicons name="call" size={24} color="#1a1a2e" />
+            <Text style={styles.actionText}>Call Us</Text>
+          </AnimatedPressable>
+          <AnimatedPressable
+            style={styles.actionBtn}
+            onPress={() => navigation?.navigate('RaiseTicket')}
+          >
+            <Ionicons name="chatbubbles" size={24} color="#1a1a2e" />
+            <Text style={styles.actionText}>Raise Ticket</Text>
+          </AnimatedPressable>
+        </StaggerItem>
 
-      <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
-      
-      <View style={styles.faqList}>
-        {faqs.map(item => {
-          const isExpanded = expandedId === item.id;
-          return (
-            <View key={item.id} style={styles.faqItemContainer}>
-              <TouchableOpacity
-                style={styles.faqItem}
-                onPress={() => toggleExpand(item.id)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.faqTitle}>{item.question}</Text>
-                <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={20} color="#999" />
-              </TouchableOpacity>
-              {isExpanded && (
-                <View style={styles.faqAnswerBox}>
-                  <Text style={styles.faqAnswer}>{item.answer}</Text>
+        <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
+        
+        <View style={styles.faqList}>
+          {faqs.map((item, index) => {
+            const isExpanded = expandedId === item.id;
+            return (
+              <StaggerItem key={item.id} index={index + 1} delayStep={35}>
+                <View style={styles.faqItemContainer}>
+                  <TouchableOpacity
+                    style={styles.faqItem}
+                    onPress={() => toggleExpand(item.id)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.faqTitle}>{item.question}</Text>
+                    <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={20} color="#999" />
+                  </TouchableOpacity>
+                  {isExpanded && (
+                    <View style={styles.faqAnswerBox}>
+                      <Text style={styles.faqAnswer}>{item.answer}</Text>
+                    </View>
+                  )}
                 </View>
-              )}
-            </View>
-          );
-        })}
-      </View>
-    </ScrollView>
+              </StaggerItem>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </AnimatedScreen>
   );
 }
 

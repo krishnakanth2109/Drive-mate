@@ -8,6 +8,7 @@ import { AuthenticatedRequest } from '../middleware/auth.js';
 import sandboxVerificationService from '../services/sandboxVerificationService.js';
 import cloudinaryService from '../services/cloudinaryService.js';
 import documentOcrService from '../services/documentOcrService.js';
+import { ensureRiderDriverCode } from '../utils/driverCode.js';
 
 const generateId = (): string => crypto.randomBytes(12).toString('hex');
 
@@ -63,6 +64,7 @@ export const startOnboarding = asyncHandler(async (req: AuthenticatedRequest, re
       driver: {
         select: {
           id: true,
+          driverCode: true,
           name: true,
           email: true,
           phone: true,
@@ -91,6 +93,7 @@ export const startOnboarding = asyncHandler(async (req: AuthenticatedRequest, re
         driver: {
           select: {
             id: true,
+            driverCode: true,
             name: true,
             email: true,
             phone: true,
@@ -144,6 +147,7 @@ export const getOnboardingProgress = asyncHandler(async (req: AuthenticatedReque
       driver: {
         select: {
           id: true,
+          driverCode: true,
           name: true,
           email: true,
           phone: true,
@@ -845,11 +849,14 @@ export const submitOnboarding = asyncHandler(async (req: AuthenticatedRequest, r
     },
   });
 
+  const riderWithCode = onboarding.driver ? await ensureRiderDriverCode(onboarding.driver) : null;
+
   res.status(200).json(
     new ApiResponse(
       200,
       {
         onboarding: updated,
+        driverCode: riderWithCode?.driverCode || null,
         submissionStatus: 'PENDING_VERIFICATION',
         submittedAt: updated.submissionDate,
         message:

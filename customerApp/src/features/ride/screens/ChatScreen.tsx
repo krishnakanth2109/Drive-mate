@@ -15,6 +15,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { socket } from '../../../services/api';
 import { useCustomer } from '../../../context/CustomerContext';
+import {
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 export default function ChatScreen() {
   const navigation = useNavigation<any>();
@@ -66,19 +70,22 @@ export default function ChatScreen() {
   const renderItem = ({ item }: any) => {
     const isCustomer = item.sender === 'customer';
     return (
-      <View style={[styles.messageBubble, isCustomer ? styles.customerBubble : styles.driverBubble]}>
-        <Text style={[styles.messageText, isCustomer ? styles.customerText : styles.driverText]}>
-          {item.text}
-        </Text>
-        <Text style={[styles.timeText, isCustomer ? styles.customerTime : styles.driverTime]}>
-          {item.time}
-        </Text>
-      </View>
+      <StaggerItem index={0} offsetY={10} delayStep={0}>
+        <View style={[styles.messageBubble, isCustomer ? styles.customerBubble : styles.driverBubble]}>
+          <Text style={[styles.messageText, isCustomer ? styles.customerText : styles.driverText]}>
+            {item.text}
+          </Text>
+          <Text style={[styles.timeText, isCustomer ? styles.customerTime : styles.driverTime]}>
+            {item.time}
+          </Text>
+        </View>
+      </StaggerItem>
     );
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      <AnimatedScreen style={{ flex: 1 }}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={24} color="#333" />
@@ -90,7 +97,7 @@ export default function ChatScreen() {
         </View>
 
         <TouchableOpacity onPress={handleCall} style={styles.iconBtn}>
-          <Ionicons name="call" size={22} color="#4CAF50" />
+          <Ionicons name="call" size={22} color="#F97316" />
         </TouchableOpacity>
       </View>
 
@@ -122,6 +129,7 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -177,7 +185,7 @@ const styles = StyleSheet.create({
   },
   customerBubble: {
     alignSelf: 'flex-end',
-    backgroundColor: '#2196F3',
+    backgroundColor: '#F97316',
     borderBottomRightRadius: 4,
   },
   driverBubble: {
@@ -233,12 +241,12 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#2196F3',
+    backgroundColor: '#F97316',
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 12,
   },
   sendBtnDisabled: {
-    backgroundColor: '#b0bec5',
+    backgroundColor: '#FED7AA',
   }
 });

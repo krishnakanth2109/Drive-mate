@@ -5,6 +5,10 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import PlaceAutocompleteInput from '../../../components/PlaceAutocompleteInput';
 import { useCustomer } from '../../../context/CustomerContext';
 import { rideHistoryService } from '../../rides/services/rideHistoryService';
+import {
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 type Props = {
   navigation: StackNavigationProp<any, 'LocationSearch'>;
@@ -96,6 +100,7 @@ export default function LocationSearchScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <AnimatedScreen style={{ flex: 1 }}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
@@ -109,7 +114,7 @@ export default function LocationSearchScreen({ navigation, route }: Props) {
         <PlaceAutocompleteInput
           placeholder={target === 'pickup' ? 'Search pickup location...' : 'Where to? (e.g. Landmark, locality)...'}
           value={searchText}
-          dotColor={target === 'pickup' ? '#06d6a0' : '#f72585'}
+          dotColor={target === 'pickup' ? '#16A34A' : '#F97316'}
           onChangeText={setSearchText}
           onSelect={handleSelectPlace}
           autoFocus
@@ -118,7 +123,7 @@ export default function LocationSearchScreen({ navigation, route }: Props) {
 
       <TouchableOpacity style={styles.currentLocationBtn} onPress={handleUseCurrentLocation}>
         <View style={styles.gpsIconCircle}>
-          <Ionicons name="locate" size={20} color="#f72585" />
+          <Ionicons name="locate" size={20} color="#F97316" />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.currentLocationText}>Use my current location</Text>
@@ -131,7 +136,7 @@ export default function LocationSearchScreen({ navigation, route }: Props) {
       <View style={styles.recentSection}>
         <Text style={styles.sectionTitle}>Recent Destinations</Text>
         {loadingRecent ? (
-          <ActivityIndicator size="small" color="#f72585" style={{ marginTop: 16 }} />
+          <ActivityIndicator size="small" color="#F97316" style={{ marginTop: 16 }} />
         ) : (
           <FlatList
             data={recentLocations}
@@ -142,31 +147,34 @@ export default function LocationSearchScreen({ navigation, route }: Props) {
                 No recent destinations yet. Search an address above to get started.
               </Text>
             }
-            renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.locationItem}
-              onPress={() =>
-                handleSelectPlace({
-                  name: item.name,
-                  address: item.address,
-                  lat: item.lat,
-                  lng: item.lng,
-                })
-              }
-            >
-              <View style={styles.iconContainer}>
-                <Ionicons name={item.icon as any} size={20} color="#666" />
-              </View>
-              <View style={styles.locationDetails}>
-                <Text style={styles.locationName}>{item.name}</Text>
-                <Text style={styles.locationAddress}>{item.address}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#ccc" />
-            </TouchableOpacity>
+            renderItem={({ item, index }) => (
+            <StaggerItem index={index} delayStep={35}>
+              <TouchableOpacity
+                style={styles.locationItem}
+                onPress={() =>
+                  handleSelectPlace({
+                    name: item.name,
+                    address: item.address,
+                    lat: item.lat,
+                    lng: item.lng,
+                  })
+                }
+              >
+                <View style={styles.iconContainer}>
+                  <Ionicons name={item.icon as any} size={20} color="#666" />
+                </View>
+                <View style={styles.locationDetails}>
+                  <Text style={styles.locationName}>{item.name}</Text>
+                  <Text style={styles.locationAddress}>{item.address}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#ccc" />
+              </TouchableOpacity>
+            </StaggerItem>
           )}
         />
         )}
       </View>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -196,11 +204,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(247, 37, 133, 0.1)',
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  currentLocationText: { color: '#f72585', fontSize: 15, fontWeight: '700' },
+  currentLocationText: { color: '#EA580C', fontSize: 15, fontWeight: '700' },
   currentLocationSub: { color: '#888', fontSize: 12, marginTop: 2 },
   recentSection: { flex: 1, paddingTop: 8 },
   sectionTitle: {

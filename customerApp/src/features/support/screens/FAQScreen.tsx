@@ -1,9 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, Platform, LayoutAnimation, UIManager } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { supportService, FaqItem } from '../services/supportService';
 import { extractApiErrorMessage } from '../../../services/api';
+import { AnimatedScreen, StaggerItem } from '../../../components/animations/MotionPrimitives';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 export default function FAQScreen() {
   const navigation = useNavigation<any>();
@@ -40,7 +45,7 @@ export default function FAQScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#f72585" />
+          <ActivityIndicator size="large" color="#F97316" />
         </View>
       ) : error ? (
         <View style={styles.center}>
@@ -50,35 +55,45 @@ export default function FAQScreen() {
           </TouchableOpacity>
         </View>
       ) : (
+        <AnimatedScreen style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16 }}>
-          {faqs.map((f) => {
+          {faqs.map((f, idx) => {
             const open = expanded === f.id;
             return (
-              <TouchableOpacity key={f.id} style={styles.card} onPress={() => setExpanded(open ? null : f.id)}>
-                <View style={styles.row}>
-                  <Text style={styles.q}>{f.question}</Text>
-                  <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
-                </View>
-                {open ? <Text style={styles.a}>{f.answer}</Text> : null}
-              </TouchableOpacity>
+              <StaggerItem key={f.id} index={idx} delayStep={40}>
+                <TouchableOpacity
+                  style={styles.card}
+                  onPress={() => {
+                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                    setExpanded(open ? null : f.id);
+                  }}
+                >
+                  <View style={styles.row}>
+                    <Text style={styles.q}>{f.question}</Text>
+                    <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color="#64748b" />
+                  </View>
+                  {open ? <Text style={styles.a}>{f.answer}</Text> : null}
+                </TouchableOpacity>
+              </StaggerItem>
             );
           })}
         </ScrollView>
+        </AnimatedScreen>
       )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8f9fa', paddingTop: Platform.OS === 'android' ? 36 : 0 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#eee' },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1a1a2e' },
+  container: { flex: 1, backgroundColor: '#FFFDF9', paddingTop: Platform.OS === 'android' ? 36 : 0 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#FFEDD5' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1C1917' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   errText: { color: '#ef4444', marginBottom: 12 },
-  retryBtn: { backgroundColor: '#f72585', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  retryBtn: { backgroundColor: '#F97316', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
   retryText: { color: '#fff', fontWeight: '700' },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 10, elevation: 1 },
+  card: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#FFEDD5', padding: 16, marginBottom: 10, elevation: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  q: { flex: 1, fontSize: 15, fontWeight: '600', color: '#0f172a', marginRight: 8 },
-  a: { marginTop: 10, fontSize: 14, color: '#475569', lineHeight: 20 },
+  q: { flex: 1, fontSize: 15, fontWeight: '600', color: '#1C1917', marginRight: 8 },
+  a: { marginTop: 10, fontSize: 14, color: '#57534E', lineHeight: 20 },
 });

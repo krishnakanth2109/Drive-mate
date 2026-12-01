@@ -18,6 +18,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../../services/api';
 import { useCustomer } from '../../../context/CustomerContext';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  FloatingView,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 const { width, height } = Dimensions.get('window');
 
@@ -171,9 +177,9 @@ export default function LoginScreen({ navigation }: any) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
-      {/* Futuristic Background Accents */}
+      {/* Warm Ambient Orange Accents */}
       <View style={styles.glowTop} />
       <View style={styles.glowBottom} />
 
@@ -183,32 +189,35 @@ export default function LoginScreen({ navigation }: any) {
         keyboardShouldPersistTaps="handled"
       >
         {/* Header Hero */}
-        <View style={styles.hero}>
-          <View style={styles.brandIconWrap}>
-            <Ionicons name="car-sport" size={32} color="#ffffff" />
-          </View>
+        <AnimatedScreen animateOnFocus={false}>
+          <StaggerItem index={0} style={styles.hero}>
+            <FloatingView distance={6} duration={1800}>
+              <View style={styles.brandIconWrap}>
+                <Ionicons name="car-sport" size={32} color="#ffffff" />
+              </View>
+            </FloatingView>
 
-          <Text style={styles.heroTitle}>DriveMate</Text>
-          <Text style={styles.heroSubtitle}>
-            {isLogin
-              ? 'Welcome back! Book fast, travel safe.'
-              : 'Create your account for frictionless city mobility.'}
-          </Text>
+            <Text style={styles.heroTitle}>DriveMate</Text>
+            <Text style={styles.heroSubtitle}>
+              {isLogin
+                ? 'Welcome back! Book fast, travel safe.'
+                : 'Create your account for frictionless city mobility.'}
+            </Text>
 
-          {/* Quick Demo Pill */}
-          <TouchableOpacity
-            style={styles.demoLoginPill}
-            onPress={handleQuickDemoLogin}
-            disabled={loading}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="flash" size={14} color="#ffd166" />
-            <Text style={styles.demoLoginPillText}>One-Tap Demo Customer (Pooja H.)</Text>
-          </TouchableOpacity>
-        </View>
+            {/* Quick Demo Pill */}
+            <AnimatedPressable
+              style={styles.demoLoginPill}
+              onPress={handleQuickDemoLogin}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="flash" size={14} color="#EA580C" />
+              <Text style={styles.demoLoginPillText}>One-Tap Demo Customer (Pooja H.)</Text>
+            </AnimatedPressable>
+          </StaggerItem>
 
-        {/* Auth Glass Card */}
-        <View style={styles.card}>
+          {/* Auth Clean White Card */}
+          <StaggerItem index={1} style={styles.card}>
           {/* Segmented Switcher Tab */}
           <View style={styles.tabContainer}>
             <TouchableOpacity
@@ -238,11 +247,11 @@ export default function LoginScreen({ navigation }: any) {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Full Name</Text>
                 <View style={styles.inputWrapper}>
-                  <Ionicons name="person-outline" size={18} color="#f72585" style={styles.inputIcon} />
+                  <Ionicons name="person-outline" size={18} color="#F97316" style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     placeholder="e.g. Pooja Hegde"
-                    placeholderTextColor="rgba(255, 255, 255, 0.35)"
+                    placeholderTextColor="#9CA3AF"
                     value={name}
                     onChangeText={setName}
                     autoCapitalize="words"
@@ -253,11 +262,11 @@ export default function LoginScreen({ navigation }: any) {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Phone Number</Text>
                 <View style={styles.inputWrapper}>
-                  <Ionicons name="call-outline" size={18} color="#f72585" style={styles.inputIcon} />
+                  <Ionicons name="call-outline" size={18} color="#F97316" style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
                     placeholder="e.g. +91 98845 22109"
-                    placeholderTextColor="rgba(255, 255, 255, 0.35)"
+                    placeholderTextColor="#9CA3AF"
                     value={phone}
                     onChangeText={setPhone}
                     keyboardType="phone-pad"
@@ -273,11 +282,11 @@ export default function LoginScreen({ navigation }: any) {
               {isLogin ? 'Email Address or Phone' : 'Email Address'}
             </Text>
             <View style={styles.inputWrapper}>
-              <Ionicons name="mail-outline" size={18} color="#f72585" style={styles.inputIcon} />
+              <Ionicons name="mail-outline" size={18} color="#F97316" style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder={isLogin ? 'you@example.com or 9884522109' : 'you@example.com'}
-                placeholderTextColor="rgba(255, 255, 255, 0.35)"
+                placeholderTextColor="#9CA3AF"
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -305,11 +314,11 @@ export default function LoginScreen({ navigation }: any) {
               )}
             </View>
             <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={18} color="#f72585" style={styles.inputIcon} />
+              <Ionicons name="lock-closed-outline" size={18} color="#F97316" style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="••••••••••••"
-                placeholderTextColor="rgba(255, 255, 255, 0.35)"
+                placeholderTextColor="#9CA3AF"
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
@@ -323,7 +332,7 @@ export default function LoginScreen({ navigation }: any) {
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={18}
-                  color="rgba(255, 255, 255, 0.5)"
+                  color="#78716C"
                 />
               </TouchableOpacity>
             </View>
@@ -335,20 +344,20 @@ export default function LoginScreen({ navigation }: any) {
               <Switch
                 value={rememberMe}
                 onValueChange={setRememberMe}
-                trackColor={{ false: '#3a3a4c', true: '#f72585' }}
+                trackColor={{ false: '#E5E7EB', true: '#F97316' }}
                 thumbColor="#ffffff"
                 style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
               />
               <Text style={styles.rememberText}>Keep me logged in</Text>
             </View>
             <View style={styles.secureBadge}>
-              <Ionicons name="shield-checkmark" size={12} color="#06d6a0" />
+              <Ionicons name="shield-checkmark" size={12} color="#16A34A" />
               <Text style={styles.secureText}>256-bit SSL</Text>
             </View>
           </View>
 
           {/* Primary Action Button */}
-          <TouchableOpacity
+          <AnimatedPressable
             style={styles.submitBtn}
             onPress={handleAuth}
             disabled={loading}
@@ -364,16 +373,17 @@ export default function LoginScreen({ navigation }: any) {
                 <Ionicons name="arrow-forward" size={18} color="#ffffff" />
               </View>
             )}
-          </TouchableOpacity>
+          </AnimatedPressable>
 
           {/* Safety Footnote */}
           <View style={styles.trustFooter}>
-            <Ionicons name="lock-closed" size={12} color="rgba(255, 255, 255, 0.4)" />
+            <Ionicons name="lock-closed" size={12} color="#9CA3AF" />
             <Text style={styles.trustText}>
               Your session is saved securely. Next time you open DriveMate, you will be logged in automatically.
             </Text>
           </View>
-        </View>
+          </StaggerItem>
+        </AnimatedScreen>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -382,16 +392,16 @@ export default function LoginScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0b0b14',
+    backgroundColor: '#FFFDF9',
   },
   glowTop: {
     position: 'absolute',
     top: -100,
     right: -80,
-    width: width * 0.8,
-    height: width * 0.8,
-    borderRadius: (width * 0.8) / 2,
-    backgroundColor: 'rgba(247, 37, 133, 0.12)',
+    width: width * 0.85,
+    height: width * 0.85,
+    borderRadius: (width * 0.85) / 2,
+    backgroundColor: 'rgba(249, 115, 22, 0.12)',
   },
   glowBottom: {
     position: 'absolute',
@@ -400,7 +410,7 @@ const styles = StyleSheet.create({
     width: width * 0.9,
     height: width * 0.9,
     borderRadius: (width * 0.9) / 2,
-    backgroundColor: 'rgba(114, 9, 183, 0.14)',
+    backgroundColor: 'rgba(251, 146, 60, 0.09)',
   },
   scrollContent: {
     flexGrow: 1,
@@ -417,27 +427,27 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 22,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
-    shadowColor: '#f72585',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.5,
+    shadowOpacity: 0.3,
     shadowRadius: 16,
     elevation: 10,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderWidth: 2,
+    borderColor: '#FFEDD5',
   },
   heroTitle: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#ffffff',
-    letterSpacing: 1.5,
+    color: '#1C1917',
+    letterSpacing: 1.2,
   },
   heroSubtitle: {
     fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.6)',
+    color: '#57534E',
     marginTop: 6,
     textAlign: 'center',
     maxWidth: width * 0.78,
@@ -447,39 +457,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 209, 102, 0.12)',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: 'rgba(255, 209, 102, 0.35)',
+    borderColor: '#FED7AA',
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
     marginTop: 14,
   },
   demoLoginPillText: {
-    color: '#ffd166',
+    color: '#C2410C',
     fontSize: 12,
     fontWeight: '700',
   },
   card: {
-    backgroundColor: '#161626',
+    backgroundColor: '#FFFFFF',
     borderRadius: 26,
     padding: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    shadowColor: '#000',
+    borderColor: '#FFEDD5',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.1,
     shadowRadius: 20,
-    elevation: 8,
+    elevation: 6,
   },
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#0e0e1a',
+    backgroundColor: '#FFF7ED',
     borderRadius: 14,
     padding: 4,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: '#FED7AA',
   },
   tabBtn: {
     flex: 1,
@@ -488,20 +498,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   tabBtnActive: {
-    backgroundColor: '#f72585',
-    shadowColor: '#f72585',
+    backgroundColor: '#F97316',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.25,
     shadowRadius: 6,
     elevation: 3,
   },
   tabBtnText: {
-    color: 'rgba(255, 255, 255, 0.6)',
+    color: '#9A3412',
     fontSize: 13,
     fontWeight: '700',
   },
   tabBtnTextActive: {
-    color: '#ffffff',
+    color: '#FFFFFF',
     fontWeight: '800',
   },
   inputGroup: {
@@ -515,13 +525,13 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.7)',
+    color: '#57534E',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 6,
   },
   forgotLink: {
-    color: '#f72585',
+    color: '#EA580C',
     fontSize: 11,
     fontWeight: '700',
     marginBottom: 6,
@@ -529,10 +539,10 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0f0f1c',
+    backgroundColor: '#FFFBF7',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: '#FED7AA',
     paddingHorizontal: 12,
   },
   inputIcon: {
@@ -540,7 +550,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: '#ffffff',
+    color: '#1C1917',
     fontSize: 14,
     paddingVertical: 13,
     fontWeight: '500',
@@ -560,7 +570,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rememberText: {
-    color: 'rgba(255, 255, 255, 0.75)',
+    color: '#44403C',
     fontSize: 12,
     fontWeight: '600',
     marginLeft: 6,
@@ -569,27 +579,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(6, 214, 160, 0.1)',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(6, 214, 160, 0.25)',
+    borderColor: '#BBF7D0',
   },
   secureText: {
-    color: '#06d6a0',
+    color: '#16A34A',
     fontSize: 10,
     fontWeight: '700',
   },
   submitBtn: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#f72585',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
+    shadowOpacity: 0.35,
     shadowRadius: 12,
     elevation: 8,
   },
@@ -611,11 +621,11 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.05)',
+    borderTopColor: '#FFEDD5',
   },
   trustText: {
     flex: 1,
-    color: 'rgba(255, 255, 255, 0.45)',
+    color: '#78716C',
     fontSize: 10.5,
     lineHeight: 15,
   },

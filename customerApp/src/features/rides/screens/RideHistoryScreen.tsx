@@ -14,6 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { rideHistoryService } from '../services/rideHistoryService';
 import { extractApiErrorMessage } from '../../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 interface RideHistoryItem {
   id: string;
@@ -121,11 +126,12 @@ export default function RideHistoryScreen() {
     loadRides(page + 1, true);
   };
 
-  const renderRideCard = ({ item }: { item: RideHistoryItem }) => {
+  const renderRideCard = ({ item, index }: { item: RideHistoryItem; index: number }) => {
     const isCompleted = item.status === 'Completed';
 
     return (
-      <TouchableOpacity
+      <StaggerItem index={index} delayStep={45}>
+      <AnimatedPressable
         style={styles.card}
         activeOpacity={0.9}
         onPress={() => navigation.navigate('RideHistoryDetails', { rideId: item.id, ride: item.rawRide })}
@@ -203,7 +209,7 @@ export default function RideHistoryScreen() {
             style={styles.bookAgainBtn}
             onPress={() => navigation.navigate('Home')}
           >
-            <Ionicons name="repeat-outline" size={16} color="#f72585" />
+            <Ionicons name="repeat-outline" size={16} color="#F97316" />
             <Text style={styles.bookAgainText}>Book Again</Text>
           </TouchableOpacity>
 
@@ -215,12 +221,14 @@ export default function RideHistoryScreen() {
             <Text style={styles.helpText}>Need Help?</Text>
           </TouchableOpacity>
         </View>
-      </TouchableOpacity>
+      </AnimatedPressable>
+      </StaggerItem>
     );
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      <AnimatedScreen style={{ flex: 1 }}>
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>My Rides</Text>
@@ -230,7 +238,7 @@ export default function RideHistoryScreen() {
           style={styles.receiptBtn}
           onPress={() => navigation.navigate('Wallet')}
         >
-          <Ionicons name="wallet-outline" size={20} color="#f72585" />
+          <Ionicons name="wallet-outline" size={20} color="#F97316" />
         </TouchableOpacity>
       </View>
 
@@ -253,7 +261,7 @@ export default function RideHistoryScreen() {
 
       {loading && !refreshing ? (
         <View style={styles.emptyContainer}>
-          <ActivityIndicator size="large" color="#f72585" />
+          <ActivityIndicator size="large" color="#F97316" />
           <Text style={styles.emptySub}>Loading your trip history...</Text>
         </View>
       ) : error ? (
@@ -274,14 +282,14 @@ export default function RideHistoryScreen() {
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
           ListFooterComponent={
-            loadingMore ? <ActivityIndicator size="small" color="#f72585" style={{ marginVertical: 16 }} /> : undefined
+            loadingMore ? <ActivityIndicator size="small" color="#F97316" style={{ marginVertical: 16 }} /> : undefined
           }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={['#f72585']}
-              tintColor="#f72585"
+              colors={['#F97316']}
+              tintColor="#F97316"
             />
           }
           ListEmptyComponent={
@@ -291,16 +299,17 @@ export default function RideHistoryScreen() {
               <Text style={styles.emptySub}>
                 You do not have any {filter === 'All' ? '' : `${filter.toLowerCase()} `}trips yet.
               </Text>
-              <TouchableOpacity
+              <AnimatedPressable
                 style={styles.bookNowBtn}
                 onPress={() => navigation.navigate('Home')}
               >
                 <Text style={styles.bookNowText}>Book a Ride Now</Text>
-              </TouchableOpacity>
+              </AnimatedPressable>
             </View>
           }
         />
       )}
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -308,7 +317,7 @@ export default function RideHistoryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#FFFDF9',
     paddingTop: Platform.OS === 'android' ? 36 : 0,
   },
   header: {
@@ -317,9 +326,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 14,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#FFEDD5',
   },
   title: {
     fontSize: 24,
@@ -335,11 +344,11 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#fff0f6',
+    backgroundColor: '#FFF7ED',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#ffd6e7',
+    borderColor: '#FED7AA',
   },
   filterContainer: {
     flexDirection: 'row',
@@ -354,10 +363,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
   },
   filterTabActive: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
+    borderColor: '#F97316',
   },
   filterTabText: {
     fontSize: 13,
@@ -461,7 +473,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
   },
   routeTexts: {
     flex: 1,
@@ -548,14 +560,14 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 9,
     borderRadius: 8,
-    backgroundColor: '#fff0f6',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: '#ffd6e7',
+    borderColor: '#FED7AA',
   },
   bookAgainText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#f72585',
+    color: '#EA580C',
   },
   helpBtn: {
     flex: 1,
@@ -594,7 +606,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   bookNowBtn: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingVertical: 12,
     paddingHorizontal: 28,
     borderRadius: 24,

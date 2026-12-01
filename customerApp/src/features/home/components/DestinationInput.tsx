@@ -105,7 +105,7 @@ export default function DestinationInput({
         <PlaceAutocompleteInput
           placeholder="Where are you going?"
           value={dropText}
-          dotColor="#f72585"
+          dotColor="#F97316"
           dropdownDirection="up"
           userLocationBias={userLocationBias}
           inputRowStyle={styles.dropInputRow}
@@ -118,7 +118,7 @@ export default function DestinationInput({
               onPress={onPickDropOnMap}
               accessibilityLabel="Select destination using map pin"
             >
-              <Ionicons name="map-outline" size={17} color="#f72585" />
+              <Ionicons name="map-outline" size={17} color="#F97316" />
             </TouchableOpacity>
           }
         />
@@ -129,11 +129,11 @@ export default function DestinationInput({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#FFF7ED',
     borderRadius: 20,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
     marginBottom: 12,
     zIndex: 40,
   },
@@ -143,13 +143,13 @@ const styles = StyleSheet.create({
   pickupInputRow: {
     height: 46,
     backgroundColor: '#ffffff',
-    borderColor: '#e2e8f0',
+    borderColor: '#FFEDD5',
     borderRadius: 14,
   },
   dropInputRow: {
     height: 48,
     backgroundColor: '#ffffff',
-    borderColor: '#cbd5e1',
+    borderColor: '#FED7AA',
     borderRadius: 14,
   },
   inlineActions: {
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   },
   pinDropBtn: {
     padding: 6,
-    backgroundColor: 'rgba(247, 37, 133, 0.08)',
+    backgroundColor: '#FFF7ED',
     borderRadius: 10,
     marginLeft: 4,
   },

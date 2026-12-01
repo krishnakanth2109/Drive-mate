@@ -24,6 +24,12 @@ import RazorpayCheckoutModal, {
   RazorpayOrderPayload,
   RazorpaySuccessPayload,
 } from '../../../components/payment/RazorpayCheckoutModal';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  PulseBadge,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 const { width } = Dimensions.get('window');
 
@@ -390,7 +396,7 @@ export default function WalletScreen() {
             contact: prefillPhone,
             name: prefillName,
           },
-          theme: { color: '#f72585' },
+          theme: { color: '#F97316' },
         };
 
         setTimeout(() => {
@@ -484,7 +490,7 @@ export default function WalletScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={24} color="#1a1a2e" />
+          <Ionicons name="arrow-back" size={24} color="#1C1917" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>DriveMate Wallet</Text>
         <TouchableOpacity
@@ -492,11 +498,12 @@ export default function WalletScreen() {
           style={styles.headerBtn}
           activeOpacity={0.7}
         >
-          <Ionicons name="help-circle-outline" size={24} color="#1a1a2e" />
+          <Ionicons name="help-circle-outline" size={24} color="#1C1917" />
         </TouchableOpacity>
       </View>
 
       {/* Main Scroll Content */}
+      <AnimatedScreen style={{ flex: 1 }}>
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.scrollContent}
@@ -504,8 +511,8 @@ export default function WalletScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            colors={['#f72585']}
-            tintColor="#f72585"
+            colors={['#F97316']}
+            tintColor="#F97316"
           />
         }
       >
@@ -521,7 +528,7 @@ export default function WalletScreen() {
         )}
 
         {/* Balance Hero Card */}
-        <View style={styles.balanceCard}>
+        <StaggerItem index={0} style={styles.balanceCard}>
           <View style={styles.balanceHeader}>
             <View>
               <Text style={styles.balanceLabel}>AVAILABLE BALANCE</Text>
@@ -532,28 +539,30 @@ export default function WalletScreen() {
               )}
             </View>
             <View style={styles.statusBadge}>
-              <View style={styles.statusDot} />
+              <PulseBadge maxScale={1.35} duration={900}>
+                <View style={styles.statusDot} />
+              </PulseBadge>
               <Text style={styles.statusBadgeText}>Active • 1-Click Pay</Text>
             </View>
           </View>
 
           {/* Action Row */}
           <View style={styles.cardActionRow}>
-            <TouchableOpacity
+            <AnimatedPressable
               style={styles.addMoneyBtn}
               activeOpacity={0.85}
               onPress={() => setTopupModalVisible(true)}
             >
-              <Ionicons name="add-circle" size={22} color="#fff" />
+              <Ionicons name="add-circle" size={22} color="#EA580C" />
               <Text style={styles.addMoneyBtnText}>Add Money</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
 
             <View style={styles.perkContainer}>
-              <Ionicons name="shield-checkmark" size={16} color="#06d6a0" />
+              <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" />
               <Text style={styles.perkText}>Zero payment fees on rides</Text>
             </View>
           </View>
-        </View>
+        </StaggerItem>
 
         {/* Quick Top-Up Bar */}
         <View style={styles.quickBar}>
@@ -609,7 +618,7 @@ export default function WalletScreen() {
           {/* List of transactions */}
           {loading && transactions.length === 0 ? (
             <View style={styles.centerLoading}>
-              <ActivityIndicator size="large" color="#f72585" />
+              <ActivityIndicator size="large" color="#F97316" />
               <Text style={styles.loadingText}>Fetching authoritative ledger...</Text>
             </View>
           ) : transactions.length === 0 ? (
@@ -631,11 +640,11 @@ export default function WalletScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            transactions.map((item) => {
+            transactions.map((item, idx) => {
               const visuals = getTransactionVisuals(item);
               return (
-                <TouchableOpacity
-                  key={item.id}
+                <StaggerItem key={item.id} index={idx} delayStep={35}>
+                <AnimatedPressable
                   style={styles.txCard}
                   activeOpacity={0.7}
                   onPress={() => setSelectedTx(item)}
@@ -673,7 +682,8 @@ export default function WalletScreen() {
                       </Text>
                     </View>
                   </View>
-                </TouchableOpacity>
+                </AnimatedPressable>
+                </StaggerItem>
               );
             })
           )}
@@ -687,7 +697,7 @@ export default function WalletScreen() {
               activeOpacity={0.7}
             >
               {loadingMore ? (
-                <ActivityIndicator color="#f72585" />
+                <ActivityIndicator color="#F97316" />
               ) : (
                 <Text style={styles.loadMoreText}>Load More Transactions</Text>
               )}
@@ -695,6 +705,7 @@ export default function WalletScreen() {
           )}
         </View>
       </ScrollView>
+      </AnimatedScreen>
 
       {/* MODAL 1: Add Money Top-Up Bottom Sheet */}
       <Modal visible={topupModalVisible} transparent animationType="slide">
@@ -762,7 +773,7 @@ export default function WalletScreen() {
 
             {/* Trust Banner */}
             <View style={modalStyles.trustBadge}>
-              <Ionicons name="lock-closed" size={16} color="#4361ee" />
+              <Ionicons name="lock-closed" size={16} color="#EA580C" />
               <Text style={modalStyles.trustText}>
                 Secured by Razorpay • 256-bit Bank Grade Encryption
               </Text>
@@ -918,7 +929,7 @@ export default function WalletScreen() {
                   }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="chatbubbles-outline" size={18} color="#f72585" />
+                  <Ionicons name="chatbubbles-outline" size={18} color="#F97316" />
                   <Text style={modalStyles.supportHelpText}>Need Help with this Transaction?</Text>
                 </TouchableOpacity>
               </ScrollView>
@@ -1031,12 +1042,12 @@ const styles = StyleSheet.create({
   },
   balanceCard: {
     margin: 16,
-    backgroundColor: '#1a1a2e',
+    backgroundColor: '#F97316',
     borderRadius: 22,
     padding: 22,
-    shadowColor: '#000',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.25,
     shadowRadius: 16,
     elevation: 8,
   },
@@ -1046,7 +1057,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   balanceLabel: {
-    color: 'rgba(255,255,255,0.7)',
+    color: 'rgba(255,255,255,0.88)',
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1,
@@ -1061,22 +1072,22 @@ const styles = StyleSheet.create({
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(6, 214, 160, 0.18)',
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(6, 214, 160, 0.3)',
+    borderColor: 'rgba(255, 255, 255, 0.4)',
   },
   statusDot: {
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: '#06d6a0',
+    backgroundColor: '#FFFFFF',
     marginRight: 6,
   },
   statusBadgeText: {
-    color: '#06d6a0',
+    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -1086,24 +1097,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.1)',
+    borderTopColor: 'rgba(255,255,255,0.22)',
     paddingTop: 16,
   },
   addMoneyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f72585',
+    backgroundColor: '#FFFFFF',
     paddingVertical: 11,
     paddingHorizontal: 20,
     borderRadius: 14,
-    shadowColor: '#f72585',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.12,
     shadowRadius: 8,
     elevation: 4,
   },
   addMoneyBtnText: {
-    color: '#fff',
+    color: '#EA580C',
     fontSize: 15,
     fontWeight: '800',
     marginLeft: 6,
@@ -1186,15 +1197,15 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
   },
   filterChipActive: {
-    backgroundColor: '#1a1a2e',
-    borderColor: '#1a1a2e',
+    backgroundColor: '#F97316',
+    borderColor: '#EA580C',
   },
   filterChipText: {
     fontSize: 13,
-    color: '#555',
+    color: '#57534E',
     fontWeight: '600',
   },
   filterChipTextActive: {
@@ -1208,7 +1219,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     fontSize: 13,
-    color: '#777',
+    color: '#78716C',
   },
   emptyContainer: {
     backgroundColor: '#fff',
@@ -1217,13 +1228,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginVertical: 10,
     borderWidth: 1,
-    borderColor: '#edf2f7',
+    borderColor: '#FFEDD5',
   },
   emptyIconCircle: {
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#FFF7ED',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 14,
@@ -1231,18 +1242,18 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#1a1a2e',
+    color: '#1C1917',
     marginBottom: 6,
   },
   emptySub: {
     fontSize: 13,
-    color: '#777',
+    color: '#57534E',
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 18,
   },
   emptyAddBtn: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingVertical: 10,
     paddingHorizontal: 22,
     borderRadius: 12,
@@ -1330,7 +1341,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   loadMoreText: {
-    color: '#f72585',
+    color: '#F97316',
     fontWeight: '700',
     fontSize: 14,
   },
@@ -1358,7 +1369,7 @@ const modalStyles = StyleSheet.create({
   sheetTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#1a1a2e',
+    color: '#1C1917',
   },
   sheetSub: {
     fontSize: 13,
@@ -1380,24 +1391,24 @@ const modalStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#e2e8f0',
+    borderColor: '#FED7AA',
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 10,
     marginBottom: 16,
-    backgroundColor: '#fafbfc',
+    backgroundColor: '#FFFDF9',
   },
   currencyPrefix: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#1a1a2e',
+    color: '#1C1917',
     marginRight: 6,
   },
   amountInput: {
     flex: 1,
     fontSize: 28,
     fontWeight: '900',
-    color: '#1a1a2e',
+    color: '#1C1917',
     padding: 0,
   },
   chipsLabel: {
@@ -1414,19 +1425,22 @@ const modalStyles = StyleSheet.create({
   },
   amountChip: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#FFF7ED',
     paddingVertical: 10,
     marginHorizontal: 4,
     borderRadius: 12,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
   },
   amountChipActive: {
-    backgroundColor: '#1a1a2e',
+    backgroundColor: '#F97316',
+    borderColor: '#F97316',
   },
   amountChipText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#333',
+    color: '#1C1917',
   },
   amountChipTextActive: {
     color: '#fff',
@@ -1434,23 +1448,25 @@ const modalStyles = StyleSheet.create({
   trustBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#eef2ff',
+    backgroundColor: '#FFF7ED',
     padding: 10,
     borderRadius: 10,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
   },
   trustText: {
     fontSize: 11,
-    color: '#4361ee',
+    color: '#EA580C',
     fontWeight: '600',
     marginLeft: 6,
   },
   payBtn: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingVertical: 15,
     borderRadius: 14,
     alignItems: 'center',
-    shadowColor: '#f72585',
+    shadowColor: '#F97316',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -1538,7 +1554,7 @@ const modalStyles = StyleSheet.create({
     backgroundColor: '#06d6a0',
   },
   btnStandard: {
-    backgroundColor: '#1a1a2e',
+    backgroundColor: '#F97316',
   },
   feedbackActionText: {
     color: '#fff',
@@ -1564,17 +1580,19 @@ const modalStyles = StyleSheet.create({
   detailHeaderTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#1a1a2e',
+    color: '#1C1917',
   },
   detailBody: {
     marginBottom: 10,
   },
   detailAmountBox: {
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#FFF7ED',
     padding: 20,
     borderRadius: 18,
     marginBottom: 18,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
   },
   detailAmountLabel: {
     fontSize: 11,
@@ -1605,7 +1623,7 @@ const modalStyles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#FFF7ED',
   },
   metaKey: {
     fontSize: 13,
@@ -1614,7 +1632,7 @@ const modalStyles = StyleSheet.create({
   metaVal: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#1a1a2e',
+    color: '#1C1917',
     maxWidth: '60%',
     textAlign: 'right',
   },
@@ -1631,11 +1649,12 @@ const modalStyles = StyleSheet.create({
     marginTop: 20,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: '#f72585',
+    borderColor: '#F97316',
     borderRadius: 12,
+    backgroundColor: '#FFF7ED',
   },
   supportHelpText: {
-    color: '#f72585',
+    color: '#EA580C',
     fontWeight: '700',
     fontSize: 13,
     marginLeft: 6,

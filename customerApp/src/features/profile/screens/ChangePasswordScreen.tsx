@@ -18,6 +18,11 @@ import { useNavigation } from '@react-navigation/native';
 import { profileService } from '../services/profileService';
 import { useCustomer } from '../../../context/CustomerContext';
 import { extractApiErrorMessage } from '../../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 interface PasswordRule {
   label: string;
@@ -138,14 +143,15 @@ export default function ChangePasswordScreen() {
         <View style={{ width: 32 }} />
       </View>
 
+      <AnimatedScreen style={{ flex: 1 }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.banner}>
+          <StaggerItem index={0} style={styles.banner}>
             <View style={styles.bannerIcon}>
-              <Ionicons name="shield-checkmark" size={24} color="#f72585" />
+              <Ionicons name="shield-checkmark" size={24} color="#F97316" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.bannerTitle}>Keep Your Account Secure</Text>
@@ -153,7 +159,7 @@ export default function ChangePasswordScreen() {
                 Update your password regularly to protect your rides, wallet balance, and personal details.
               </Text>
             </View>
-          </View>
+          </StaggerItem>
 
           {errorMessage ? (
             <View style={styles.errorBox}>
@@ -270,7 +276,8 @@ export default function ChangePasswordScreen() {
             ))}
           </View>
 
-          <TouchableOpacity
+          <StaggerItem index={2}>
+          <AnimatedPressable
             style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
             onPress={handleSubmit}
             disabled={submitting}
@@ -280,9 +287,11 @@ export default function ChangePasswordScreen() {
             ) : (
               <Text style={styles.submitBtnText}>Update Password</Text>
             )}
-          </TouchableOpacity>
+          </AnimatedPressable>
+          </StaggerItem>
         </ScrollView>
       </KeyboardAvoidingView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -290,7 +299,7 @@ export default function ChangePasswordScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#FFFDF9',
     paddingTop: Platform.OS === 'android' ? 36 : 0,
   },
   header: {
@@ -301,7 +310,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#FFEDD5',
   },
   backBtn: {
     padding: 4,
@@ -309,7 +318,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#1C1917',
   },
   scrollContent: {
     padding: 20,
@@ -318,9 +327,9 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff1f5',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: '#fecdd3',
+    borderColor: '#FED7AA',
     borderRadius: 14,
     padding: 14,
     marginBottom: 20,
@@ -419,13 +428,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   submitBtn: {
-    backgroundColor: '#f72585',
+    backgroundColor: '#F97316',
     paddingVertical: 15,
     borderRadius: 12,
     alignItems: 'center',
   },
   submitBtnDisabled: {
-    backgroundColor: '#f472b6',
+    backgroundColor: '#FDBA74',
   },
   submitBtnText: {
     color: '#fff',

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Switch, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { riderService } from '../../services/riderService';
+import { AnimatedPressable, AnimatedScreen, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 export default function SettingsScreen({ navigation }: any) {
   const [autoAccept, setAutoAccept] = useState(false);
@@ -71,56 +72,64 @@ export default function SettingsScreen({ navigation }: any) {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.sectionTitle}>Preferences</Text>
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <View>
-            <Text style={styles.rowLabel}>Auto-Accept Rides</Text>
-            <Text style={styles.rowSub}>Automatically accept rides within 2km</Text>
+    <AnimatedScreen style={{ flex: 1, backgroundColor: '#f8f8f8' }}>
+      <ScrollView style={styles.container}>
+        <Text style={styles.sectionTitle}>Preferences</Text>
+        <StaggerItem index={0}>
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View>
+                <Text style={styles.rowLabel}>Auto-Accept Rides</Text>
+                <Text style={styles.rowSub}>Automatically accept rides within 2km</Text>
+              </View>
+              <Switch
+                value={autoAccept}
+                onValueChange={handleToggleAutoAccept}
+                trackColor={{ true: '#2ecc71', false: '#ccc' }}
+              />
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              <View>
+                <Text style={styles.rowLabel}>Dark Mode</Text>
+                <Text style={styles.rowSub}>Easier on the eyes at night</Text>
+              </View>
+              <Switch
+                value={darkMode}
+                onValueChange={handleToggleDarkMode}
+                trackColor={{ true: '#3b5998', false: '#ccc' }}
+              />
+            </View>
           </View>
-          <Switch
-            value={autoAccept}
-            onValueChange={handleToggleAutoAccept}
-            trackColor={{ true: '#2ecc71', false: '#ccc' }}
-          />
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.row}>
-          <View>
-            <Text style={styles.rowLabel}>Dark Mode</Text>
-            <Text style={styles.rowSub}>Easier on the eyes at night</Text>
-          </View>
-          <Switch
-            value={darkMode}
-            onValueChange={handleToggleDarkMode}
-            trackColor={{ true: '#3b5998', false: '#ccc' }}
-          />
-        </View>
-      </View>
+        </StaggerItem>
 
-      <Text style={styles.sectionTitle}>Navigation</Text>
-      <View style={styles.card}>
-        <TouchableOpacity style={styles.row} onPress={handleSelectNavApp}>
-          <Text style={styles.rowLabel}>Default Navigation App</Text>
-          <View style={styles.rowRight}>
-            <Text style={styles.valueText}>{navApp}</Text>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
+        <Text style={styles.sectionTitle}>Navigation</Text>
+        <StaggerItem index={1}>
+          <View style={styles.card}>
+            <AnimatedPressable style={styles.row} onPress={handleSelectNavApp}>
+              <Text style={styles.rowLabel}>Default Navigation App</Text>
+              <View style={styles.rowRight}>
+                <Text style={styles.valueText}>{navApp}</Text>
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </View>
+            </AnimatedPressable>
           </View>
-        </TouchableOpacity>
-      </View>
+        </StaggerItem>
 
-      <Text style={[styles.sectionTitle, { color: '#e74c3c' }]}>Danger Zone</Text>
-      <View style={styles.card}>
-        <TouchableOpacity
-          style={styles.row}
-          onPress={() => Alert.alert('Delete Account', 'Please contact driver support to deactivate or delete your account.')}
-        >
-          <Text style={[styles.rowLabel, { color: '#e74c3c', fontWeight: '600' }]}>Delete Driver Account</Text>
-          <Ionicons name="trash-outline" size={20} color="#e74c3c" />
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+        <Text style={[styles.sectionTitle, { color: '#e74c3c' }]}>Danger Zone</Text>
+        <StaggerItem index={2}>
+          <View style={styles.card}>
+            <AnimatedPressable
+              style={styles.row}
+              onPress={() => Alert.alert('Delete Account', 'Please contact driver support to deactivate or delete your account.')}
+            >
+              <Text style={[styles.rowLabel, { color: '#e74c3c', fontWeight: '600' }]}>Delete Driver Account</Text>
+              <Ionicons name="trash-outline" size={20} color="#e74c3c" />
+            </AnimatedPressable>
+          </View>
+        </StaggerItem>
+      </ScrollView>
+    </AnimatedScreen>
   );
 }
 

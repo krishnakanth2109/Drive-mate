@@ -135,7 +135,7 @@ export default function RazorpayCheckoutModal({
             email: order.prefill?.email || 'user@drivemate.com',
             contact: sanitizeContact(order.prefill?.contact),
           },
-          theme: { color: '#f72585' },
+          theme: { color: '#F97316' },
           handler: (response: RazorpaySuccessPayload) => {
             if (settledRef.current) return;
             settledRef.current = true;
@@ -193,7 +193,7 @@ export default function RazorpayCheckoutModal({
             <Ionicons
               name={gatewayError ? 'alert-circle' : 'shield-checkmark'}
               size={36}
-              color={gatewayError ? '#ef476f' : '#f72585'}
+              color={gatewayError ? '#ef476f' : '#F97316'}
             />
             <Text style={styles.webTitle}>
               {gatewayError ? 'Gateway Connection Issue' : 'Opening Razorpay Checkout...'}
@@ -201,7 +201,7 @@ export default function RazorpayCheckoutModal({
             <Text style={styles.webSub}>
               {gatewayError || `Order ${order.orderId} • ₹${Number(order.amount).toFixed(2)}`}
             </Text>
-            {loading && <ActivityIndicator color="#f72585" style={{ marginVertical: 12 }} />}
+            {loading && <ActivityIndicator color="#F97316" style={{ marginVertical: 12 }} />}
             {gatewayError && onSimulateTestPayment && (
               <TouchableOpacity
                 style={styles.simBtn}
@@ -242,18 +242,18 @@ export default function RazorpayCheckoutModal({
       box-shadow: 0 10px 30px rgba(0,0,0,0.08); text-align: center;
     }
     .badge {
-      display: inline-block; background: #fdf2f8; color: #f72585; font-weight: 700;
+      display: inline-block; background: #FFF7ED; color: #EA580C; font-weight: 700;
       font-size: 11px; padding: 6px 12px; border-radius: 20px; margin-bottom: 14px;
     }
     .amount { font-size: 32px; font-weight: 900; color: #1a1a2e; margin: 6px 0; }
     .sub { font-size: 13px; color: #64748b; margin-bottom: 18px; }
     .spinner {
-      width: 34px; height: 34px; border: 3px solid #f1f5f9; border-top-color: #f72585;
+      width: 34px; height: 34px; border: 3px solid #FFEDD5; border-top-color: #F97316;
       border-radius: 50%; animation: spin 0.8s linear infinite; margin: 14px auto;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .btn {
-      width: 100%; background: #f72585; color: #fff; border: none; border-radius: 12px;
+      width: 100%; background: #F97316; color: #fff; border: none; border-radius: 12px;
       padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 14px;
     }
     .err { color: #e11d48; font-size: 13px; margin-top: 10px; display: none; word-break: break-word; }
@@ -318,7 +318,7 @@ export default function RazorpayCheckoutModal({
         email: ${JSON.stringify(order.prefill?.email || 'user@drivemate.com')},
         contact: ${JSON.stringify(cleanContact)}
       },
-      theme: { color: '#f72585' },
+      theme: { color: '#F97316' },
       handler: function(response) {
         if (settled) return;
         settled = true;
@@ -517,19 +517,19 @@ const styles = StyleSheet.create({
   },
   fallbackBar: {
     padding: 16,
-    backgroundColor: '#fff1f2',
+    backgroundColor: '#FFF7ED',
     borderTopWidth: 1,
-    borderTopColor: '#fecdd3',
+    borderTopColor: '#FED7AA',
     alignItems: 'center',
     gap: 10,
   },
   fallbackText: {
     fontSize: 12,
-    color: '#be123c',
+    color: '#C2410C',
     textAlign: 'center',
   },
   simBtn: {
-    backgroundColor: '#1a1a2e',
+    backgroundColor: '#F97316',
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 10,

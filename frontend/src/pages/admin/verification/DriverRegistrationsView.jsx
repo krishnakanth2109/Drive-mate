@@ -73,6 +73,7 @@ export function DriverRegistrationsView() {
     const matchesSearch =
       !searchQuery.trim() ||
       (d.name && d.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (d.driverCode && d.driverCode.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (d.phone && d.phone.includes(searchQuery)) ||
       (d.email && d.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (v.plate && v.plate.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -279,7 +280,9 @@ export function DriverRegistrationsView() {
                           </div>
                           <div>
                             <span className="font-bold text-white block">{driver.name || 'Anonymous Applicant'}</span>
-                            <span className="text-[10px] text-neutral-500 font-mono">ID: {r.id.substring(0, 10)}...</span>
+                            <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                              {driver.driverCode || `ID: ${r.id.substring(0, 10)}...`}
+                            </span>
                           </div>
                         </div>
                       </td>

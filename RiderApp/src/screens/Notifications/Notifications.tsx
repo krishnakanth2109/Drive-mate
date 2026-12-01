@@ -14,6 +14,7 @@ import { riderService } from '../../services/riderService';
 import { RiderNotification } from '../../services/types';
 import { useToast } from '../../context/ToastContext';
 import { extractApiErrorMessage, socket } from '../../services/api';
+import { AnimatedPressable, AnimatedScreen, PulseBadge, StaggerItem } from '../../components/animations/MotionPrimitives';
 
 type FilterTab = 'all' | 'ride' | 'payout' | 'system';
 
@@ -117,124 +118,132 @@ export default function NotificationsScreen({ navigation }: any) {
       : 'Just now';
 
     return (
-      <TouchableOpacity
-        style={[styles.card, !item.isRead && styles.unreadCard]}
-        onPress={() => handleNotificationPress(item)}
-        activeOpacity={0.8}
-      >
-        <View style={[styles.iconBox, { backgroundColor: icon.bg }]}>
-          <Ionicons name={icon.name} size={22} color={icon.color} />
-        </View>
-
-        <View style={styles.cardContent}>
-          <View style={styles.cardHeader}>
-            <Text style={[styles.title, !item.isRead && styles.unreadTitle]}>{item.title}</Text>
-            <Text style={styles.time}>{timeFormatted}</Text>
+      <StaggerItem index={0}>
+        <AnimatedPressable
+          style={[styles.card, !item.isRead && styles.unreadCard]}
+          onPress={() => handleNotificationPress(item)}
+        >
+          <View style={[styles.iconBox, { backgroundColor: icon.bg }]}>
+            <Ionicons name={icon.name} size={22} color={icon.color} />
           </View>
-          <Text style={styles.body}>{item.body}</Text>
-        </View>
 
-        {!item.isRead && <View style={styles.unreadDot} />}
-      </TouchableOpacity>
+          <View style={styles.cardContent}>
+            <View style={styles.cardHeader}>
+              <Text style={[styles.title, !item.isRead && styles.unreadTitle]}>{item.title}</Text>
+              <Text style={styles.time}>{timeFormatted}</Text>
+            </View>
+            <Text style={styles.body}>{item.body}</Text>
+          </View>
+
+          {!item.isRead && (
+            <PulseBadge active>
+              <View style={styles.unreadDot} />
+            </PulseBadge>
+          )}
+        </AnimatedPressable>
+      </StaggerItem>
     );
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Top Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={24} color="#111827" />
-        </TouchableOpacity>
+      <AnimatedScreen style={{ flex: 1 }}>
+        {/* Top Header */}
+        <View style={styles.header}>
+          <AnimatedPressable onPress={() => navigation?.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#111827" />
+          </AnimatedPressable>
 
-        <View style={styles.titleWrap}>
-          <Text style={styles.headerTitle}>Notifications</Text>
-          {unreadCount > 0 && (
-            <View style={styles.badgePill}>
-              <Text style={styles.badgeText}>{unreadCount} New</Text>
-            </View>
-          )}
-        </View>
+          <View style={styles.titleWrap}>
+            <Text style={styles.headerTitle}>Notifications</Text>
+            {unreadCount > 0 && (
+              <PulseBadge active>
+                <View style={styles.badgePill}>
+                  <Text style={styles.badgeText}>{unreadCount} New</Text>
+                </View>
+              </PulseBadge>
+            )}
+          </View>
 
-        <TouchableOpacity onPress={handleMarkAllRead} activeOpacity={0.7}>
-          <Text style={styles.markReadText}>Mark read</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Filter Tabs */}
-      <View style={styles.tabsContainer}>
-        {(
-          [
-            { key: 'all', label: 'All' },
-            { key: 'ride', label: 'Trips' },
-            { key: 'payout', label: 'Earnings' },
-            { key: 'system', label: 'Alerts' },
-          ] as const
-        ).map((tab) => {
-          const isSelected = activeTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={[styles.tabButton, isSelected && styles.tabButtonActive]}
-              onPress={() => setActiveTab(tab.key)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.tabText, isSelected && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {loading && !refreshing ? (
-        <ActivityIndicator size="large" color="#f72585" style={{ marginTop: 40 }} />
-      ) : error ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="cloud-offline-outline" size={48} color="#ef4444" />
-          <Text style={styles.emptyTitle}>Connection Error</Text>
-          <Text style={styles.emptyText}>{error}</Text>
-          <TouchableOpacity
-            onPress={() => {
-              setLoading(true);
-              fetchNotifs();
-            }}
-            style={{ marginTop: 14, backgroundColor: '#f72585', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
-          >
-            <Text style={{ color: '#fff', fontWeight: '700' }}>Retry</Text>
+          <TouchableOpacity onPress={handleMarkAllRead} activeOpacity={0.7}>
+            <Text style={styles.markReadText}>Mark read</Text>
           </TouchableOpacity>
         </View>
-      ) : (
-        <FlatList
-          data={filteredNotifications}
-          keyExtractor={(item) => item._id || String(Math.random())}
-          renderItem={renderItem}
-          contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
+
+        {/* Filter Tabs */}
+        <View style={styles.tabsContainer}>
+          {(
+            [
+              { key: 'all', label: 'All' },
+              { key: 'ride', label: 'Trips' },
+              { key: 'payout', label: 'Earnings' },
+              { key: 'system', label: 'Alerts' },
+            ] as const
+          ).map((tab) => {
+            const isSelected = activeTab === tab.key;
+            return (
+              <AnimatedPressable
+                key={tab.key}
+                style={[styles.tabButton, isSelected && styles.tabButtonActive]}
+                onPress={() => setActiveTab(tab.key)}
+              >
+                <Text style={[styles.tabText, isSelected && styles.tabTextActive]}>
+                  {tab.label}
+                </Text>
+              </AnimatedPressable>
+            );
+          })}
+        </View>
+
+        {loading && !refreshing ? (
+          <ActivityIndicator size="large" color="#f72585" style={{ marginTop: 40 }} />
+        ) : error ? (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="cloud-offline-outline" size={48} color="#ef4444" />
+            <Text style={styles.emptyTitle}>Connection Error</Text>
+            <Text style={styles.emptyText}>{error}</Text>
+            <AnimatedPressable
+              onPress={() => {
+                setLoading(true);
                 fetchNotifs();
               }}
-              colors={['#f72585']}
-            />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <View style={styles.emptyIconCircle}>
-                <Ionicons name="notifications-off-outline" size={44} color="#94a3b8" />
+              style={{ marginTop: 14, backgroundColor: '#f72585', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 }}
+            >
+              <Text style={{ color: '#fff', fontWeight: '700' }}>Retry</Text>
+            </AnimatedPressable>
+          </View>
+        ) : (
+          <FlatList
+            data={filteredNotifications}
+            keyExtractor={(item) => item._id || String(Math.random())}
+            renderItem={renderItem}
+            contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  fetchNotifs();
+                }}
+                colors={['#f72585']}
+              />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <View style={styles.emptyIconCircle}>
+                  <Ionicons name="notifications-off-outline" size={44} color="#94a3b8" />
+                </View>
+                <Text style={styles.emptyTitle}>No Notifications</Text>
+                <Text style={styles.emptyText}>
+                  {activeTab === 'all'
+                    ? "You are all caught up! New ride requests and wallet updates will appear here."
+                    : `No ${activeTab} notifications right now.`}
+                </Text>
               </View>
-              <Text style={styles.emptyTitle}>No Notifications</Text>
-              <Text style={styles.emptyText}>
-                {activeTab === 'all'
-                  ? "You are all caught up! New ride requests and wallet updates will appear here."
-                  : `No ${activeTab} notifications right now.`}
-              </Text>
-            </View>
-          }
-        />
-      )}
+            }
+          />
+        )}
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }

@@ -166,7 +166,14 @@ export function RidersVerificationView() {
       render: (row) => (
         <div>
           <p className="font-bold text-white text-sm">{row.driverName}</p>
-          <p className="text-xs text-neutral-400">{row.driverPhone}</p>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            {row.driverCode && (
+              <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
+                {row.driverCode}
+              </span>
+            )}
+            <span className="text-xs text-neutral-400">{row.driverPhone}</span>
+          </div>
         </div>
       ),
     },
@@ -348,8 +355,8 @@ export function RidersVerificationView() {
         columns={columns}
         data={registrations}
         loading={loading}
-        searchPlaceholder="Search driver by name, phone, city, or plate..."
-        searchableKey={(row) => `${row.driverName} ${row.driverPhone} ${row.city} ${row.vehicleInfo?.plate || ''}`}
+        searchPlaceholder="Search driver by name, Driver ID, phone, city, or plate..."
+        searchableKey={(row) => `${row.driverName} ${row.driverCode || ''} ${row.driverPhone} ${row.city} ${row.vehicleInfo?.plate || ''}`}
         pageSize={10}
         emptyMessage={`No driver partners found for ${selectedCity === 'all' ? 'the selected filter' : selectedCity}.`}
       />
@@ -359,7 +366,7 @@ export function RidersVerificationView() {
         isOpen={!!activeDriver}
         onClose={() => setActiveDriver(null)}
         title={`Driver Documents: ${activeDriver?.driver?.name || 'Driver'}`}
-        subtitle={`City: ${activeDriver?.stepData?.contact?.city || 'Hyderabad'} • Phone: ${activeDriver?.driver?.phone} • Email: ${activeDriver?.driver?.email}`}
+        subtitle={`Driver ID: ${activeDriver?.driver?.driverCode || activeDriver?.driverId || 'N/A'} • City: ${activeDriver?.stepData?.contact?.city || 'Hyderabad'} • Phone: ${activeDriver?.driver?.phone}`}
         maxWidth="5xl"
       >
         {activeDriver && (

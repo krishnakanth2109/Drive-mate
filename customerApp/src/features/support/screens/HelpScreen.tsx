@@ -10,11 +10,22 @@ import {
   Alert,
   Platform,
   ActivityIndicator,
+  LayoutAnimation,
+  UIManager,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { supportService, FaqItem } from '../services/supportService';
 import { extractApiErrorMessage } from '../../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 export default function HelpScreen() {
   const navigation = useNavigation<any>();
@@ -59,82 +70,100 @@ export default function HelpScreen() {
         <View style={{ width: 32 }} />
       </View>
 
+      <AnimatedScreen style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Quick Contact Cards */}
-        <Text style={styles.sectionHeader}>Instant Assistance</Text>
-        <View style={styles.contactRow}>
-          <TouchableOpacity style={styles.contactCard} onPress={handleCallSupport}>
-            <View style={[styles.iconCircle, { backgroundColor: '#e6fcf5' }]}>
-              <Ionicons name="call" size={24} color="#0ca678" />
-            </View>
-            <Text style={styles.contactTitle}>Call Us</Text>
-            <Text style={styles.contactSub}>24x7 Toll Free</Text>
-          </TouchableOpacity>
+        <StaggerItem index={0}>
+          <Text style={styles.sectionHeader}>Instant Assistance</Text>
+          <View style={styles.contactRow}>
+            <AnimatedPressable style={{ flex: 1 }} onPress={handleCallSupport}>
+              <View style={styles.contactCard}>
+                <View style={[styles.iconCircle, { backgroundColor: '#e6fcf5' }]}>
+                  <Ionicons name="call" size={24} color="#0ca678" />
+                </View>
+                <Text style={styles.contactTitle}>Call Us</Text>
+                <Text style={styles.contactSub}>24x7 Toll Free</Text>
+              </View>
+            </AnimatedPressable>
 
-          <TouchableOpacity style={styles.contactCard} onPress={handleEmailSupport}>
-            <View style={[styles.iconCircle, { backgroundColor: '#fff0f6' }]}>
-              <Ionicons name="mail" size={24} color="#f72585" />
-            </View>
-            <Text style={styles.contactTitle}>Email Support</Text>
-            <Text style={styles.contactSub}>Replies in 2 hrs</Text>
-          </TouchableOpacity>
-        </View>
+            <AnimatedPressable style={{ flex: 1 }} onPress={handleEmailSupport}>
+              <View style={styles.contactCard}>
+                <View style={[styles.iconCircle, { backgroundColor: '#FFF7ED' }]}>
+                  <Ionicons name="mail" size={24} color="#F97316" />
+                </View>
+                <Text style={styles.contactTitle}>Email Support</Text>
+                <Text style={styles.contactSub}>Replies in 2 hrs</Text>
+              </View>
+            </AnimatedPressable>
+          </View>
+        </StaggerItem>
 
         {/* Safety Banner */}
-        <View style={styles.safetyBanner}>
-          <Ionicons name="shield-checkmark" size={28} color="#4361ee" />
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.safetyTitle}>DriveMate Safety Shield</Text>
-            <Text style={styles.safetyDesc}>
-              Every trip is GPS tracked with 24/7 SOS dispatch and emergency contacts.
-            </Text>
+        <StaggerItem index={1}>
+          <View style={styles.safetyBanner}>
+            <Ionicons name="shield-checkmark" size={28} color="#F97316" />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.safetyTitle}>DriveMate Safety Shield</Text>
+              <Text style={styles.safetyDesc}>
+                Every trip is GPS tracked with 24/7 SOS dispatch and emergency contacts.
+              </Text>
+            </View>
           </View>
-        </View>
+        </StaggerItem>
 
         {/* FAQs */}
-        <Text style={styles.sectionHeader}>Frequently Asked Questions</Text>
+        <StaggerItem index={2}>
+          <Text style={styles.sectionHeader}>Frequently Asked Questions</Text>
+        </StaggerItem>
         {loading ? (
-          <ActivityIndicator size="small" color="#f72585" style={{ marginVertical: 20 }} />
+          <ActivityIndicator size="small" color="#F97316" style={{ marginVertical: 20 }} />
         ) : error ? (
           <View style={{ paddingVertical: 12 }}>
             <Text style={{ color: '#ef4444', marginBottom: 8 }}>{error}</Text>
             <TouchableOpacity onPress={loadFaqs}>
-              <Text style={{ color: '#f72585', fontWeight: '700' }}>Retry</Text>
+              <Text style={{ color: '#F97316', fontWeight: '700' }}>Retry</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.faqList}>
-            {faqs.map((faq) => {
+            {faqs.map((faq, idx) => {
               const isExpanded = expandedFaq === faq.id;
               return (
-                <TouchableOpacity
-                  key={faq.id}
-                  style={styles.faqItem}
-                  activeOpacity={0.7}
-                  onPress={() => setExpandedFaq(isExpanded ? null : faq.id)}
-                >
-                  <View style={styles.faqQuestionRow}>
-                    <Text style={styles.faqQuestion}>{faq.question}</Text>
-                    <Ionicons
-                      name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={20}
-                      color="#666"
-                    />
-                  </View>
-                  {isExpanded && <Text style={styles.faqAnswer}>{faq.answer}</Text>}
-                </TouchableOpacity>
+                <StaggerItem key={faq.id} index={idx + 3} delayStep={40}>
+                  <TouchableOpacity
+                    style={styles.faqItem}
+                    activeOpacity={0.7}
+                    onPress={() => {
+                      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                      setExpandedFaq(isExpanded ? null : faq.id);
+                    }}
+                  >
+                    <View style={styles.faqQuestionRow}>
+                      <Text style={styles.faqQuestion}>{faq.question}</Text>
+                      <Ionicons
+                        name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                        size={20}
+                        color="#666"
+                      />
+                    </View>
+                    {isExpanded && <Text style={styles.faqAnswer}>{faq.answer}</Text>}
+                  </TouchableOpacity>
+                </StaggerItem>
               );
             })}
           </View>
         )}
 
-        <TouchableOpacity
-          style={{ marginTop: 18, backgroundColor: '#1a1a2e', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
-          onPress={() => navigation.navigate('SupportTicket')}
-        >
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>View & Raise Support Tickets</Text>
-        </TouchableOpacity>
+        <StaggerItem index={5}>
+          <AnimatedPressable
+            style={{ marginTop: 18, backgroundColor: '#F97316', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
+            onPress={() => navigation.navigate('SupportTicket')}
+          >
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>View & Raise Support Tickets</Text>
+          </AnimatedPressable>
+        </StaggerItem>
       </ScrollView>
+      </AnimatedScreen>
     </SafeAreaView>
   );
 }
@@ -142,7 +171,7 @@ export default function HelpScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#FFFDF9',
     paddingTop: Platform.OS === 'android' ? 36 : 0,
   },
   header: {
@@ -214,17 +243,17 @@ const styles = StyleSheet.create({
   safetyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#edf2ff',
+    backgroundColor: '#FFF7ED',
     borderRadius: 14,
     padding: 16,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: '#dbe4ff',
+    borderColor: '#FED7AA',
   },
   safetyTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#364fc7',
+    color: '#C2410C',
   },
   safetyDesc: {
     fontSize: 12,

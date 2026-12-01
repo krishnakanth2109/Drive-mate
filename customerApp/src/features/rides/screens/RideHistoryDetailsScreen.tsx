@@ -13,6 +13,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { rideHistoryService } from '../services/rideHistoryService';
 import { extractApiErrorMessage } from '../../../services/api';
+import {
+  AnimatedPressable,
+  AnimatedScreen,
+  StaggerItem,
+} from '../../../components/animations/MotionPrimitives';
 
 export default function RideHistoryDetailsScreen() {
   const navigation = useNavigation<any>();
@@ -50,7 +55,7 @@ export default function RideHistoryDetailsScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#f72585" />
+          <ActivityIndicator size="large" color="#F97316" />
         </View>
       ) : error ? (
         <View style={styles.center}>
@@ -61,8 +66,9 @@ export default function RideHistoryDetailsScreen() {
           <Text style={styles.muted}>Ride details unavailable.</Text>
         </View>
       ) : (
+        <AnimatedScreen style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.card}>
+          <StaggerItem index={0} style={styles.card}>
             <Text style={styles.status}>{status || 'RIDE'}</Text>
             <Text style={styles.date}>
               {ride.createdAt ? new Date(ride.createdAt).toLocaleString('en-IN') : ''}
@@ -72,9 +78,9 @@ export default function RideHistoryDetailsScreen() {
             <Text style={styles.val}>{ride.pickup?.address || ride.pickupAddress}</Text>
             <Text style={[styles.label, { marginTop: 12 }]}>DROP</Text>
             <Text style={styles.val}>{ride.drop?.address || ride.dropAddress}</Text>
-          </View>
+          </StaggerItem>
 
-          <View style={styles.card}>
+          <StaggerItem index={1} style={styles.card}>
             <Text style={styles.sectionTitle}>Fare Breakdown</Text>
             <View style={styles.row}>
               <Text style={styles.muted}>Base / Trip Fare</Text>
@@ -91,27 +97,35 @@ export default function RideHistoryDetailsScreen() {
               <Text style={styles.totalLabel}>Total Paid</Text>
               <Text style={styles.totalVal}>₹{fare}</Text>
             </View>
-          </View>
+          </StaggerItem>
 
           {ride.rider?.name ? (
-            <View style={styles.card}>
+            <StaggerItem index={2} style={styles.card}>
               <Text style={styles.sectionTitle}>Driver</Text>
               <Text style={styles.val}>{ride.rider.name}</Text>
+              {(ride.rider.driverCode || ride.rider._id || ride.rider.id) ? (
+                <Text style={[styles.muted, { color: '#EA580C', fontWeight: '700', marginTop: 2 }]}>
+                  Driver ID: {ride.rider.driverCode || `DRV-${String(ride.rider._id || ride.rider.id).slice(-6).toUpperCase()}`}
+                </Text>
+              ) : null}
               {ride.rider.vehicleType ? (
                 <Text style={styles.muted}>{String(ride.rider.vehicleType).toUpperCase()}</Text>
               ) : null}
-            </View>
+            </StaggerItem>
           ) : null}
 
           {String(ride.status).toLowerCase() === 'completed' ? (
-            <TouchableOpacity
-              style={styles.rateBtn}
-              onPress={() => navigation.navigate('RateDriver', { rideId: ride._id || ride.id, driverName: ride.rider?.name })}
-            >
-              <Text style={styles.rateBtnText}>Rate Driver</Text>
-            </TouchableOpacity>
+            <StaggerItem index={3}>
+              <AnimatedPressable
+                style={styles.rateBtn}
+                onPress={() => navigation.navigate('RateDriver', { rideId: ride._id || ride.id, driverName: ride.rider?.name })}
+              >
+                <Text style={styles.rateBtnText}>Rate Driver</Text>
+              </AnimatedPressable>
+            </StaggerItem>
           ) : null}
         </ScrollView>
+        </AnimatedScreen>
       )}
     </SafeAreaView>
   );
@@ -135,8 +149,8 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 15, fontWeight: '700', color: '#0f172a', marginBottom: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   bold: { fontWeight: '600', color: '#0f172a' },
-  totalLabel: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
-  totalVal: { fontSize: 18, fontWeight: '800', color: '#f72585' },
-  rateBtn: { backgroundColor: '#f72585', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
+  totalLabel: { fontSize: 15, fontWeight: '700', color: '#1C1917' },
+  totalVal: { fontSize: 18, fontWeight: '800', color: '#F97316' },
+  rateBtn: { backgroundColor: '#F97316', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
   rateBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
 });
