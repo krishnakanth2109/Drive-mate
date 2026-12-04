@@ -10,12 +10,15 @@ import {
   Alert,
   KeyboardAvoidingView,
   Animated,
+  LayoutAnimation,
   Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import WebMapView, { RoutePoint } from '../../../components/WebMapView';
 import InRideSupportModal from '../../../components/InRideSupportModal';
 import { useCustomer, FareOption } from '../../../context/CustomerContext';
+import { SelectedPlacePayload } from '../../../components/PlaceAutocompleteInput';
+import { api } from '../../../services/api';
 import HomeHeader from '../components/HomeHeader';
 import DestinationInput from '../components/DestinationInput';
 import PromoBanner from '../components/PromoBanner';
@@ -71,10 +74,16 @@ const MapComponent = ({
   isPinPicking,
   onPinChange,
   showTraffic,
+  selectedPickup,
+  selectedDrop,
+  focusCoord,
 }: {
   isPinPicking: boolean;
   onPinChange: (loc: { lat: number; lng: number }) => void;
   showTraffic: boolean;
+  selectedPickup: SelectedPlacePayload | null;
+  selectedDrop: SelectedPlacePayload | null;
+  focusCoord: { latitude: number; longitude: number } | null;
 }) => {
   const {
     userLocation,
@@ -105,20 +114,37 @@ const MapComponent = ({
     routeCoordinates = decodePolyline(estimate.polyline);
   }
 
-  const markers = estimate
-    ? [
-        { coord: { latitude: estimate.pickup.lat, longitude: estimate.pickup.lng }, color: '#16A34A', label: 'FROM' },
-        { coord: { latitude: estimate.drop.lat, longitude: estimate.drop.lng }, color: '#F97316', label: 'TO' },
-      ]
-    : [];
+  let markers: { coord: { latitude: number; longitude: number }; color: string; label: string }[] = [];
+  if (estimate) {
+    markers = [
+      { coord: { latitude: estimate.pickup.lat, longitude: estimate.pickup.lng }, color: '#16A34A', label: 'FROM' },
+      { coord: { latitude: estimate.drop.lat, longitude: estimate.drop.lng }, color: '#F97316', label: 'TO' },
+    ];
+  } else {
+    if (selectedPickup) {
+      markers.push({
+        coord: { latitude: selectedPickup.lat, longitude: selectedPickup.lng },
+        color: '#16A34A',
+        label: 'FROM',
+      });
+    }
+    if (selectedDrop) {
+      markers.push({
+        coord: { latitude: selectedDrop.lat, longitude: selectedDrop.lng },
+        color: '#F97316',
+        label: 'TO',
+      });
+    }
+  }
 
+  const mapCenter = !isPinPicking && focusCoord ? focusCoord : userLocation;
   const visibleDrivers = appState === 'IDLE' || appState === 'ESTIMATING' ? availableDrivers : {};
   const activeMultiplier = estimate?.surge?.multiplier ?? surgeStatus?.multiplier ?? 1.0;
 
   return (
     <View style={styles.map}>
       <WebMapView
-        center={userLocation}
+        center={mapCenter}
         googleMapsKey={googleMapsKey}
         zoom={15}
         markers={markers}
@@ -228,6 +254,20 @@ const SearchingRadar = () => {
 };
 
 // ─────────────────────────────────────────────
+// HAVERSINE VALIDATION HELPER (km)
+// ─────────────────────────────────────────────
+const haversineKm = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+// ─────────────────────────────────────────────
 // BOOKING INPUT PANEL (IDLE STATE)
 // ─────────────────────────────────────────────
 const InputPanel = ({
@@ -239,6 +279,11 @@ const InputPanel = ({
   selectedVehicle,
   setSelectedVehicle,
   onOpenSurgeModal,
+  pickupCoords,
+  setPickupCoords,
+  dropCoords,
+  setDropCoords,
+  onFocusMapCoord,
 }: {
   isPinPicking: boolean;
   setIsPinPicking: (v: boolean) => void;
@@ -248,6 +293,11 @@ const InputPanel = ({
   selectedVehicle: string;
   setSelectedVehicle: (t: string) => void;
   onOpenSurgeModal: () => void;
+  pickupCoords: SelectedPlacePayload | null;
+  setPickupCoords: (p: SelectedPlacePayload | null) => void;
+  dropCoords: SelectedPlacePayload | null;
+  setDropCoords: (p: SelectedPlacePayload | null) => void;
+  onFocusMapCoord: (coord: { latitude: number; longitude: number } | null) => void;
 }) => {
   const {
     appState,
@@ -262,47 +312,56 @@ const InputPanel = ({
   } = useCustomer();
 
   const [pickupText, setPickupText] = useState<string>('');
-  const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number; name?: string; address: string } | null>(null);
   const [dropText, setDropText] = useState<string>('');
-  const [dropCoords, setDropCoords] = useState<{ lat: number; lng: number; name?: string; address: string } | null>(null);
   const [isEstimatingRoute, setIsEstimatingRoute] = useState<boolean>(false);
+  const [isAutocompleteOpen, setIsAutocompleteOpen] = useState<boolean>(false);
 
+  // Auto-populate pickup only when real GPS permission & fix are available
   useEffect(() => {
-    if (userLocation && currentAddress && !pickupCoords && !pickupText) {
+    if (locationPermissionGranted === true && userLocation && currentAddress && !pickupCoords && !pickupText) {
       setPickupText(currentAddress);
       setPickupCoords({
         lat: userLocation.latitude,
         lng: userLocation.longitude,
-        name: 'My Current Location',
+        name: 'Current Location',
         address: currentAddress,
       });
     }
-  }, [userLocation, currentAddress]);
+  }, [locationPermissionGranted, userLocation, currentAddress]);
 
-  const handleConfirmPinLocation = () => {
+  const handleConfirmPinLocation = async () => {
     if (!pinLocation) {
       setIsPinPicking(false);
       return;
     }
 
-    const addrStr = `${pinLocation.lat.toFixed(4)}, ${pinLocation.lng.toFixed(4)}`;
+    let addrStr = `${pinLocation.lat.toFixed(4)}, ${pinLocation.lng.toFixed(4)}`;
+    try {
+      const revRes: any = await api.get('/locations/reverse-geocode', {
+        params: { lat: pinLocation.lat, lng: pinLocation.lng },
+      });
+      if (revRes?.data?.address) addrStr = revRes.data.address;
+      else if (revRes?.address) addrStr = revRes.address;
+    } catch (_) {
+      // Fallback to formatted coordinate string
+    }
+
+    const pinnedPlace: SelectedPlacePayload = {
+      lat: pinLocation.lat,
+      lng: pinLocation.lng,
+      name: pinTarget === 'pickup' ? 'Selected Pickup Pin' : 'Selected Drop Pin',
+      address: addrStr,
+    };
+
     if (pinTarget === 'pickup') {
       setPickupText(addrStr);
-      setPickupCoords({
-        lat: pinLocation.lat,
-        lng: pinLocation.lng,
-        name: 'Selected Pin Location',
-        address: addrStr,
-      });
+      setPickupCoords(pinnedPlace);
+      onFocusMapCoord({ latitude: pinLocation.lat, longitude: pinLocation.lng });
       refreshSurgeStatus(pinLocation.lat, pinLocation.lng, addrStr);
     } else {
       setDropText(addrStr);
-      setDropCoords({
-        lat: pinLocation.lat,
-        lng: pinLocation.lng,
-        name: 'Selected Pin Destination',
-        address: addrStr,
-      });
+      setDropCoords(pinnedPlace);
+      onFocusMapCoord({ latitude: pinLocation.lat, longitude: pinLocation.lng });
     }
     setIsPinPicking(false);
   };
@@ -321,21 +380,29 @@ const InputPanel = ({
   };
 
   const handleEstimateRoute = async () => {
-    if (!pickupCoords && !pickupText.trim()) {
-      Alert.alert('Missing Pickup', 'Please enter or select a pickup location.');
+    if (!pickupCoords || !Number.isFinite(pickupCoords.lat) || !Number.isFinite(pickupCoords.lng)) {
+      Alert.alert(
+        'Select Pickup Location',
+        'Please select a pickup location from the live suggestions, current GPS, or map pin.'
+      );
       return;
     }
-    if (!dropCoords && !dropText.trim()) {
-      Alert.alert('Missing Destination', 'Please enter or select a drop destination.');
+    if (!dropCoords || !Number.isFinite(dropCoords.lat) || !Number.isFinite(dropCoords.lng)) {
+      Alert.alert(
+        'Select Drop Location',
+        'Please select a drop destination from the live suggestions or map pin.'
+      );
       return;
     }
 
-    const finalPickup = pickupCoords || pickupText.trim();
-    const finalDrop = dropCoords || dropText.trim();
+    if (haversineKm(pickupCoords.lat, pickupCoords.lng, dropCoords.lat, dropCoords.lng) < 0.03) {
+      Alert.alert('Invalid Route', 'Pickup and drop locations must be at least 30 meters apart.');
+      return;
+    }
 
     setIsEstimatingRoute(true);
     try {
-      await fetchEstimate(finalPickup, finalDrop);
+      await fetchEstimate(pickupCoords, dropCoords);
     } finally {
       setIsEstimatingRoute(false);
     }
@@ -372,7 +439,12 @@ const InputPanel = ({
   return (
     <StaggerItem index={0} offsetY={26} style={styles.panel}>
       <View style={styles.handle} />
-
+      <ScrollView
+        bounces={false}
+        keyboardShouldPersistTaps="always"
+        showsVerticalScrollIndicator={false}
+        style={{ maxHeight: 480 }}
+      >
       {locationPermissionGranted === false && (
         <View style={styles.warningBanner}>
           <Ionicons name="information-circle" size={16} color="#b45309" />
@@ -402,9 +474,13 @@ const InputPanel = ({
       <DestinationInput
         pickupText={pickupText}
         dropText={dropText}
+        isPickupSelected={Boolean(pickupCoords)}
+        isDropSelected={Boolean(dropCoords)}
         isLocating={isLocating}
         userLocationBias={
-          userLocation ? { lat: userLocation.latitude, lng: userLocation.longitude } : undefined
+          locationPermissionGranted && userLocation
+            ? { lat: userLocation.latitude, lng: userLocation.longitude }
+            : undefined
         }
         onChangePickupText={(t) => {
           setPickupText(t);
@@ -413,6 +489,7 @@ const InputPanel = ({
         onSelectPickup={(place) => {
           setPickupText(place.address || place.name || '');
           setPickupCoords(place);
+          onFocusMapCoord({ latitude: place.lat, longitude: place.lng });
           refreshSurgeStatus(place.lat, place.lng, place.address);
         }}
         onClearPickup={() => {
@@ -420,17 +497,23 @@ const InputPanel = ({
           setPickupCoords(null);
         }}
         onUseCurrentLocation={async () => {
-          await requestCurrentLocation();
-          if (userLocation && currentAddress) {
-            setPickupText(currentAddress);
-            setPickupCoords({
-              lat: userLocation.latitude,
-              lng: userLocation.longitude,
-              name: 'Current Location',
-              address: currentAddress,
-            });
-            refreshSurgeStatus(userLocation.latitude, userLocation.longitude, currentAddress);
+          const loc = await requestCurrentLocation();
+          if (!loc) {
+            Alert.alert(
+              'Location Unavailable',
+              'Enable Location Services and grant GPS permission, or search your pickup location manually.'
+            );
+            return;
           }
+          setPickupText(loc.address);
+          setPickupCoords({
+            lat: loc.latitude,
+            lng: loc.longitude,
+            name: 'Current Location',
+            address: loc.address,
+          });
+          onFocusMapCoord({ latitude: loc.latitude, longitude: loc.longitude });
+          refreshSurgeStatus(loc.latitude, loc.longitude, loc.address);
         }}
         onPickPickupOnMap={() => {
           setPinTarget('pickup');
@@ -443,6 +526,7 @@ const InputPanel = ({
         onSelectDrop={(place) => {
           setDropText(place.address || place.name || '');
           setDropCoords(place);
+          onFocusMapCoord({ latitude: place.lat, longitude: place.lng });
         }}
         onClearDrop={() => {
           setDropText('');
@@ -453,52 +537,61 @@ const InputPanel = ({
           setIsPinPicking(true);
         }}
         onSwapLocations={handleSwapLocations}
-      />
-
-      {/* Quick Destinations Strip */}
-      <RecentRides
-        onSelectPlace={(loc) => {
-          setDropText(loc.address);
-          setDropCoords(loc);
+        onDropdownOpenChange={(open) => {
+          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+          setIsAutocompleteOpen(open);
         }}
       />
 
-      {/* Interactive Starting Price Vehicle Tier Preview */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.quickTierScroll}
-        contentContainerStyle={{ gap: 8, paddingRight: 6 }}
-      >
-        {VEHICLE_TYPES.map((vt) => {
-          const backendStarting = surgeStatus?.vehicleStartingFares?.find((f) => f.type === vt.type);
-          const startingFare = backendStarting?.fare ?? Math.round(vt.basePrice * activeMultiplier);
-          const eta = backendStarting?.eta ?? (vt.type === 'bike' || vt.type === 'scooty' ? 2 : 4);
-          const isSelected = selectedVehicle === vt.type;
+      {!isAutocompleteOpen && (
+        <>
+          {/* Quick Destinations Strip */}
+          <RecentRides
+            onSelectPlace={(loc) => {
+              setDropText(loc.address);
+              setDropCoords(loc);
+              onFocusMapCoord({ latitude: loc.lat, longitude: loc.lng });
+            }}
+          />
 
-          return (
-            <TouchableOpacity
-              key={vt.type}
-              style={[styles.miniVehiclePill, isSelected && styles.miniVehiclePillActive]}
-              onPress={() => setSelectedVehicle(vt.type)}
-              activeOpacity={0.8}
-            >
-              <Text style={{ fontSize: 16 }}>{vt.emoji}</Text>
-              <View>
-                <Text style={[styles.miniVehicleTitle, isSelected && { color: '#ffffff' }]}>
-                  {vt.label}
-                </Text>
-                <Text style={[styles.miniVehicleSub, isSelected && { color: 'rgba(255,255,255,0.8)' }]}>
-                  ₹{startingFare}+ • {eta}m
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+          {/* Interactive Starting Price Vehicle Tier Preview */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.quickTierScroll}
+            contentContainerStyle={{ gap: 8, paddingRight: 6 }}
+          >
+            {VEHICLE_TYPES.map((vt) => {
+              const backendStarting = surgeStatus?.vehicleStartingFares?.find((f) => f.type === vt.type);
+              const startingFare = backendStarting?.fare ?? Math.round(vt.basePrice * activeMultiplier);
+              const eta = backendStarting?.eta ?? (vt.type === 'bike' || vt.type === 'scooty' ? 2 : 4);
+              const isSelected = selectedVehicle === vt.type;
 
-      {/* Surge / Zero Surge Live Banner */}
-      <PromoBanner surgeStatus={surgeStatus} onPress={onOpenSurgeModal} />
+              return (
+                <TouchableOpacity
+                  key={vt.type}
+                  style={[styles.miniVehiclePill, isSelected && styles.miniVehiclePillActive]}
+                  onPress={() => setSelectedVehicle(vt.type)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 16 }}>{vt.emoji}</Text>
+                  <View>
+                    <Text style={[styles.miniVehicleTitle, isSelected && { color: '#ffffff' }]}>
+                      {vt.label}
+                    </Text>
+                    <Text style={[styles.miniVehicleSub, isSelected && { color: 'rgba(255,255,255,0.8)' }]}>
+                      ₹{startingFare}+ • {eta}m
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Surge / Zero Surge Live Banner */}
+          <PromoBanner surgeStatus={surgeStatus} onPress={onOpenSurgeModal} />
+        </>
+      )}
 
       {/* Find Rides CTA Button */}
       <AnimatedPressable
@@ -527,6 +620,7 @@ const InputPanel = ({
           </View>
         )}
       </AnimatedPressable>
+      </ScrollView>
     </StaggerItem>
   );
 };
@@ -922,6 +1016,9 @@ export default function HomeScreen({ navigation }: any) {
   const [isPinPicking, setIsPinPicking] = useState<boolean>(false);
   const [pinTarget, setPinTarget] = useState<'pickup' | 'drop'>('drop');
   const [pinLocation, setPinLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [pickupCoords, setPickupCoords] = useState<SelectedPlacePayload | null>(null);
+  const [dropCoords, setDropCoords] = useState<SelectedPlacePayload | null>(null);
+  const [mapFocusCoord, setMapFocusCoord] = useState<{ latitude: number; longitude: number } | null>(null);
   const [selectedVehicle, setSelectedVehicle] = useState<string>('bike');
   const [showTraffic, setShowTraffic] = useState<boolean>(true);
   const [surgeModalVisible, setSurgeModalVisible] = useState<boolean>(false);
@@ -937,6 +1034,9 @@ export default function HomeScreen({ navigation }: any) {
         isPinPicking={isPinPicking}
         onPinChange={setPinLocation}
         showTraffic={showTraffic}
+        selectedPickup={pickupCoords}
+        selectedDrop={dropCoords}
+        focusCoord={mapFocusCoord}
       />
 
       <HomeHeader
@@ -965,9 +1065,14 @@ export default function HomeScreen({ navigation }: any) {
           <View style={styles.floatingControlsBar} pointerEvents="box-none">
             <TouchableOpacity
               style={styles.floatingGpsBtn}
-              onPress={() => {
-                requestCurrentLocation();
-                refreshSurgeStatus();
+              onPress={async () => {
+                const loc = await requestCurrentLocation();
+                if (loc) {
+                  setMapFocusCoord({ latitude: loc.latitude, longitude: loc.longitude });
+                  refreshSurgeStatus(loc.latitude, loc.longitude, loc.address);
+                } else {
+                  refreshSurgeStatus();
+                }
               }}
               activeOpacity={0.82}
               accessibilityLabel="Center on current GPS location"
@@ -986,6 +1091,11 @@ export default function HomeScreen({ navigation }: any) {
           selectedVehicle={selectedVehicle}
           setSelectedVehicle={setSelectedVehicle}
           onOpenSurgeModal={() => setSurgeModalVisible(true)}
+          pickupCoords={pickupCoords}
+          setPickupCoords={setPickupCoords}
+          dropCoords={dropCoords}
+          setDropCoords={setDropCoords}
+          onFocusMapCoord={setMapFocusCoord}
         />
 
         <StatusPanel

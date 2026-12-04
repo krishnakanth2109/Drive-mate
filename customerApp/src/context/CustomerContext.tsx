@@ -113,8 +113,8 @@ export interface RouteCoordinate {
 }
 
 export interface Estimate {
-  pickup: { lat: number; lng: number; address: string; name?: string };
-  drop: { lat: number; lng: number; address: string; name?: string };
+  pickup: { placeId?: string; lat: number; lng: number; address: string; name?: string };
+  drop: { placeId?: string; lat: number; lng: number; address: string; name?: string };
   distance: number;
   duration: number;
   staticDuration?: number;
@@ -157,16 +157,31 @@ export interface ActiveRide {
 
 export interface AutocompleteItem {
   placeId: string;
+  name?: string;
   mainText: string;
   secondaryText: string;
+  formattedAddress?: string;
   fullText: string;
+  area?: string;
+  city?: string;
+  types?: string[];
 }
 
 export interface PlaceDetails {
+  placeId?: string;
   name?: string;
   address: string;
+  formattedAddress?: string;
+  area?: string;
+  city?: string;
   lat: number;
   lng: number;
+}
+
+export interface CurrentLocationResult {
+  latitude: number;
+  longitude: number;
+  address: string;
 }
 
 export interface CustomerUser {
@@ -203,12 +218,16 @@ interface CustomerContextType {
   isLoggedIn: boolean;
   saveAuthSession: (token: string, user: CustomerUser, rememberMe?: boolean) => Promise<void>;
   checkAndRestoreSession: () => Promise<CustomerUser | null>;
-  requestCurrentLocation: () => Promise<void>;
-  searchPlaces: (query: string, bias?: { lat: number; lng: number }) => Promise<AutocompleteItem[]>;
-  getPlaceDetails: (placeId: string) => Promise<PlaceDetails | null>;
+  requestCurrentLocation: () => Promise<CurrentLocationResult | null>;
+  searchPlaces: (
+    query: string,
+    bias?: { lat: number; lng: number },
+    options?: { sessionToken?: string; signal?: AbortSignal }
+  ) => Promise<AutocompleteItem[]>;
+  getPlaceDetails: (placeId: string, sessionToken?: string) => Promise<PlaceDetails | null>;
   fetchEstimate: (
-    pickup: string | { lat: number; lng: number; address?: string; name?: string },
-    drop: string | { lat: number; lng: number; address?: string; name?: string }
+    pickup: string | { placeId?: string; lat: number; lng: number; address?: string; name?: string },
+    drop: string | { placeId?: string; lat: number; lng: number; address?: string; name?: string }
   ) => Promise<Estimate | null>;
   requestRide: (vehicleType: string) => Promise<void>;
   cancelRide: () => Promise<void>;
@@ -236,7 +255,12 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
   const [currentUser, setCurrentUser] = useState<CustomerUser | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [appState, setAppState] = useState<AppState>('IDLE');
-  const [userLocation, setUserLocation] = useState<LocationRegion | null>(null);
+  const [userLocation, setUserLocation] = useState<LocationRegion | null>({
+    latitude: 17.385,
+    longitude: 78.4867,
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
+  });
   const [currentAddress, setCurrentAddress] = useState<string | null>(null);
   const [locationPermissionGranted, setLocationPermissionGranted] = useState<boolean | null>(null);
   const [isLocating, setIsLocating] = useState<boolean>(false);
@@ -247,7 +271,7 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
   const [availableDrivers, setAvailableDrivers] = useState<{ [id: string]: { lat: number; lng: number; heading: number; vehicleType: string } }>({});
   const [surgeStatus, setSurgeStatus] = useState<SurgeStatus | null>(null);
   const [isLoadingSurge, setIsLoadingSurge] = useState<boolean>(false);
-  const [googleMapsKey, setGoogleMapsKey] = useState<string | null>('AIzaSyDOMtmUqwZCLcEHSGQI4WpBLnvBiEPmX2E');
+  const [googleMapsKey, setGoogleMapsKey] = useState<string | null>(null);
 
   const activeRideIdRef = useRef<string | null>(null);
 
@@ -315,28 +339,47 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   // ── Request Current Location (GPS + Reverse Geocode) ──
-  const requestCurrentLocation = useCallback(async () => {
+  const requestCurrentLocation = useCallback(async (): Promise<CurrentLocationResult | null> => {
     setIsLocating(true);
+    // Ensure map viewport is immediately visible even while waiting on slow GPS hardware
+    setUserLocation((prev) =>
+      prev || {
+        latitude: 17.385,
+        longitude: 78.4867,
+        latitudeDelta: 0.05,
+        longitudeDelta: 0.05,
+      }
+    );
+
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         setLocationPermissionGranted(false);
-        // Default to Hyderabad center if permission is denied
-        setUserLocation({
-          latitude: 17.385,
-          longitude: 78.4867,
-          latitudeDelta: 0.05,
-          longitudeDelta: 0.05,
-        });
-        setCurrentAddress('Hyderabad, Telangana');
-        setIsLocating(false);
-        return;
+        setCurrentAddress(null);
+        return null;
       }
 
       setLocationPermissionGranted(true);
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+
+      // Fast path: show cached GPS fix on map right away if available
+      try {
+        const lastKnown = await Location.getLastKnownPositionAsync({});
+        if (lastKnown?.coords) {
+          setUserLocation({
+            latitude: lastKnown.coords.latitude,
+            longitude: lastKnown.coords.longitude,
+            latitudeDelta: 0.018,
+            longitudeDelta: 0.018,
+          });
+        }
+      } catch (_) {}
+
+      const pos = (await Promise.race([
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('GPS fix timed out')), 6000)),
+      ])) as Location.LocationObject;
 
       const newRegion: LocationRegion = {
         latitude: pos.coords.latitude,
@@ -346,29 +389,31 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
       };
       setUserLocation(newRegion);
 
-      // Reverse geocode via Backend to get readable address
+      let resolvedAddress = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
       try {
-        const revRes: any = await api.get('/ride/reverse-geocode', {
+        const revRes: any = await api.get('/locations/reverse-geocode', {
           params: { lat: pos.coords.latitude, lng: pos.coords.longitude },
         });
-        if (revRes.data?.address) {
-          setCurrentAddress(revRes.data.address);
-        } else if (typeof revRes === 'object' && revRes.address) {
-          setCurrentAddress(revRes.address);
+        if (revRes?.data?.address) {
+          resolvedAddress = revRes.data.address;
+        } else if (revRes && typeof revRes === 'object' && revRes.address) {
+          resolvedAddress = revRes.address;
         }
-      } catch (err) {
-        setCurrentAddress(`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`);
+      } catch (_) {
+        // Keep coordinate fallback string if reverse geocode fails transiently
       }
+
+      setCurrentAddress(resolvedAddress);
+      return {
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude,
+        address: resolvedAddress,
+      };
     } catch (err: any) {
       console.warn('Location retrieval error:', err.message);
       setLocationPermissionGranted(false);
-      setUserLocation({
-        latitude: 17.385,
-        longitude: 78.4867,
-        latitudeDelta: 0.05,
-        longitudeDelta: 0.05,
-      });
-      setCurrentAddress('Hyderabad, Telangana');
+      setCurrentAddress(null);
+      return null;
     } finally {
       setIsLocating(false);
     }
@@ -379,16 +424,14 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
     checkAndRestoreSession();
     requestCurrentLocation();
 
-    // Fetch Google Maps API key from backend if configured
+    // Fetch optional browser Google Maps JS API key from backend (never required when Leaflet is active)
     (async () => {
       try {
         const res: any = await api.get('/config/maps-key');
-        const key = res.key || res.data?.key || res;
-        if (typeof key === 'string') {
-          setGoogleMapsKey(key);
-        }
+        const rawKey = res?.key ?? res?.data?.key ?? '';
+        setGoogleMapsKey(typeof rawKey === 'string' && rawKey.trim().length > 0 ? rawKey.trim() : null);
       } catch (e) {
-        console.log('Using configured maps key');
+        setGoogleMapsKey(null);
       }
     })();
   }, [requestCurrentLocation]);
@@ -405,9 +448,10 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
         if (!active) return;
         const driverList = Array.isArray(res) ? res : res.data || [];
         const initialDrivers: any = {};
-        driverList.forEach((d: any) => {
+        driverList.forEach((d: any, idx: number) => {
+          const driverId = d._id || d.id || String(idx);
           if (d.currentLocation && d.currentLocation.coordinates) {
-            initialDrivers[d._id] = {
+            initialDrivers[driverId] = {
               lat: d.currentLocation.coordinates[1],
               lng: d.currentLocation.coordinates[0],
               heading: d.currentLocation.heading || 0,
@@ -471,46 +515,58 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [isLoggedIn, userLocation?.latitude, userLocation?.longitude, appState, refreshSurgeStatus]);
 
   // ── Search Places (Autocomplete through Backend) ──
-  const searchPlaces = useCallback(async (query: string, bias?: { lat: number; lng: number }): Promise<AutocompleteItem[]> => {
-    if (!query || !query.trim()) return [];
-    try {
-      const res: any = await api.get('/ride/autocomplete', {
+  const searchPlaces = useCallback(
+    async (
+      query: string,
+      bias?: { lat: number; lng: number },
+      options?: { sessionToken?: string; signal?: AbortSignal }
+    ): Promise<AutocompleteItem[]> => {
+      const trimmed = query?.trim() || '';
+      if (trimmed.length < 3) return [];
+
+      const biasLat = bias?.lat ?? (locationPermissionGranted ? userLocation?.latitude : undefined);
+      const biasLng = bias?.lng ?? (locationPermissionGranted ? userLocation?.longitude : undefined);
+
+      const res: any = await api.get('/locations/autocomplete', {
         params: {
-          input: query.trim(),
-          lat: bias?.lat || userLocation?.latitude,
-          lng: bias?.lng || userLocation?.longitude,
+          input: trimmed,
+          ...(biasLat != null && biasLng != null ? { lat: biasLat, lng: biasLng } : {}),
+          ...(options?.sessionToken ? { sessionToken: options.sessionToken } : {}),
         },
+        signal: options?.signal,
       });
       const items = Array.isArray(res) ? res : res.data || [];
       return items;
-    } catch (err: any) {
-      console.warn('Place search error:', err.message);
-      return [];
-    }
-  }, [userLocation]);
+    },
+    [locationPermissionGranted, userLocation]
+  );
 
-  // ── Place Details Lookup ──
-  const getPlaceDetails = useCallback(async (placeId: string): Promise<PlaceDetails | null> => {
-    if (!placeId) return null;
-    try {
-      const res: any = await api.get('/ride/place-details', {
-        params: { placeId },
+  // ── Place Details Lookup (Resolve Place ID & Terminate Session) ──
+  const getPlaceDetails = useCallback(
+    async (placeId: string, sessionToken?: string): Promise<PlaceDetails | null> => {
+      if (!placeId) return null;
+      const res: any = await api.get(`/locations/details/${encodeURIComponent(placeId)}`, {
+        params: sessionToken ? { sessionToken } : undefined,
       });
-      const data = res.data || res;
-      if (data && data.lat != null && data.lng != null) {
+      const data = res?.data || res;
+      const lat = Number(data?.lat);
+      const lng = Number(data?.lng);
+      if (data && Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
         return {
+          placeId: data.placeId || placeId,
           name: data.name,
-          address: data.address,
-          lat: Number(data.lat),
-          lng: Number(data.lng),
+          address: data.address || data.formattedAddress || data.name || 'Selected Location',
+          formattedAddress: data.formattedAddress || data.address,
+          area: data.area,
+          city: data.city,
+          lat,
+          lng,
         };
       }
       return null;
-    } catch (err: any) {
-      console.warn('Place details error:', err.message);
-      return null;
-    }
-  }, []);
+    },
+    []
+  );
 
   // ── Socket listeners ───────────────────────
   useEffect(() => {
@@ -654,8 +710,8 @@ export const CustomerProvider: React.FC<{ children: React.ReactNode }> = ({
   // ── Fetch estimate ─────────────────────────
   const fetchEstimate = useCallback(
     async (
-      pickup: string | { lat: number; lng: number; address?: string; name?: string },
-      drop: string | { lat: number; lng: number; address?: string; name?: string }
+      pickup: string | { placeId?: string; lat: number; lng: number; address?: string; name?: string },
+      drop: string | { placeId?: string; lat: number; lng: number; address?: string; name?: string }
     ): Promise<Estimate | null> => {
       setAppState('ESTIMATING');
       setEstimate(null);

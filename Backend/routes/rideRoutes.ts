@@ -1,9 +1,12 @@
 import express, { Router } from 'express';
 import auth from '../middleware/auth.js';
+import { locationRateLimiter } from './locationRoutes.js';
 import {
-  autocomplete,
-  getPlaceDetailsById,
-  reverseGeocode,
+  autocompleteLocations,
+  getLocationDetails,
+  reverseGeocodeLocation,
+} from '../controllers/locationController.js';
+import {
   getSurgeStatus,
   estimateRide,
   createRide,
@@ -23,10 +26,10 @@ import {
 
 const router: Router = express.Router();
 
-// Places & Geocoding
-router.get('/autocomplete', auth, autocomplete);
-router.get('/place-details', auth, getPlaceDetailsById);
-router.get('/reverse-geocode', auth, reverseGeocode);
+// Places & Geocoding (shared validated handlers + rate limiting)
+router.get('/autocomplete', auth, locationRateLimiter, autocompleteLocations);
+router.get('/place-details', auth, locationRateLimiter, getLocationDetails);
+router.get('/reverse-geocode', auth, locationRateLimiter, reverseGeocodeLocation);
 router.get('/surge-status', auth, getSurgeStatus);
 
 // Wait Time

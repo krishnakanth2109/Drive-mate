@@ -6,9 +6,15 @@ import {
   getAddressFromCoords,
   getRouteDetails,
   getDistanceFromLatLonInKm,
-  getPlaceAutocomplete,
   getPlaceDetails,
+  isValidCoordinate,
+  sanitizePlaceId,
 } from '../services/locationService.js';
+export {
+  autocompleteLocations as autocomplete,
+  getLocationDetails as getPlaceDetailsById,
+  reverseGeocodeLocation as reverseGeocode,
+} from './locationController.js';
 import { calculateDynamicSurge, broadcastCitySurgeUpdate } from '../services/surgeService.js';
 import { declareArrivalAtTarget } from '../services/geofenceService.js';
 import { notifyCustomer } from '../services/pushNotificationService.js';
@@ -79,80 +85,79 @@ export const getSurgeStatus = asyncHandler(async (req: AuthenticatedRequest, res
 });
 
 // ---------------------------------------------------------------------------
-// 1. Place Autocomplete Endpoint
+// Helper: Server-Side Location & Coordinate Validation
 // ---------------------------------------------------------------------------
-export const autocomplete = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  const { input, lat, lng, radius, sessionToken } = req.query;
-
-  if (!input || typeof input !== 'string' || !input.trim()) {
-    return res.status(200).json(new ApiResponse(200, [], 'Empty query'));
+const resolveValidatedRideEndpoint = async (point: any, label: 'Pickup' | 'Drop') => {
+  if (!point) {
+    throw new ApiError(400, `${label} location is required`);
   }
 
-  const bias = lat && lng ? {
-    lat: parseFloat(lat as string),
-    lng: parseFloat(lng as string),
-    radius: radius ? parseFloat(radius as string) : undefined,
-  } : undefined;
-
-  const suggestions = await getPlaceAutocomplete(input, bias, sessionToken as string | undefined);
-  res.status(200).json(new ApiResponse(200, suggestions, 'Autocomplete suggestions fetched'));
-});
-
-// ---------------------------------------------------------------------------
-// 2. Place Details Endpoint (Resolve to Coordinates)
-// ---------------------------------------------------------------------------
-export const getPlaceDetailsById = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  const { placeId, sessionToken } = req.query;
-
-  if (!placeId || typeof placeId !== 'string') {
-    throw new ApiError(400, 'placeId is required');
+  if (typeof point === 'string') {
+    const trimmed = point.trim();
+    if (trimmed.length < 3 || trimmed.length > 150) {
+      throw new ApiError(400, `${label} address must be between 3 and 150 characters`);
+    }
+    const resolved = await getCoordsFromAddress(trimmed);
+    if (!resolved || !isValidCoordinate(resolved.lat, resolved.lng)) {
+      throw new ApiError(400, `Could not resolve valid coordinates for ${label.toLowerCase()} location`);
+    }
+    return resolved;
   }
 
-  const details = await getPlaceDetails(placeId, sessionToken as string | undefined);
-  if (!details) {
-    throw new ApiError(404, 'Could not resolve place details');
+  if (typeof point !== 'object') {
+    throw new ApiError(400, `Invalid ${label.toLowerCase()} location format`);
   }
 
-  res.status(200).json(new ApiResponse(200, details, 'Place details fetched'));
-});
-
-// ---------------------------------------------------------------------------
-// 3. Reverse Geocode Endpoint (Lat/Lng -> Readable Address)
-// ---------------------------------------------------------------------------
-export const reverseGeocode = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  const { lat, lng } = req.query;
-
-  if (lat == null || lng == null) {
-    throw new ApiError(400, 'lat and lng are required');
+  // If selected via autocomplete placeId, authoritatively verify coordinates on server
+  if (typeof point.placeId === 'string' && point.placeId.trim()) {
+    const cleanId = sanitizePlaceId(point.placeId);
+    const verified = await getPlaceDetails(cleanId);
+    if (!verified || !isValidCoordinate(verified.lat, verified.lng)) {
+      throw new ApiError(400, `Could not verify ${label.toLowerCase()} place coordinates`);
+    }
+    return {
+      placeId: verified.placeId || cleanId,
+      name: point.name || verified.name || verified.area || '',
+      address: verified.address || point.address || 'Selected Location',
+      lat: verified.lat,
+      lng: verified.lng,
+    };
   }
 
-  const address = await getAddressFromCoords(parseFloat(lat as string), parseFloat(lng as string));
-  res.status(200).json(new ApiResponse(200, { address, lat: parseFloat(lat as string), lng: parseFloat(lng as string) }, 'Address resolved'));
-});
+  if (!isValidCoordinate(point.lat, point.lng)) {
+    throw new ApiError(400, `Valid ${label.toLowerCase()} latitude and longitude coordinates are required`);
+  }
+
+  const lat = Number(point.lat);
+  const lng = Number(point.lng);
+  const address =
+    typeof point.address === 'string' && point.address.trim()
+      ? point.address.trim()
+      : await getAddressFromCoords(lat, lng);
+
+  return {
+    name: typeof point.name === 'string' ? point.name.trim() : '',
+    address,
+    lat,
+    lng,
+  };
+};
 
 // ---------------------------------------------------------------------------
 // 4. Estimate Ride (Route, Duration, Distance & Vehicle Fares)
 // ---------------------------------------------------------------------------
 export const estimateRide = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const { pickup, drop } = req.body;
-  let pickupData: any, dropData: any;
 
   if (!pickup || !drop) {
     throw new ApiError(400, 'Pickup and drop locations are required');
   }
 
-  if (typeof pickup === 'string') {
-    pickupData = await getCoordsFromAddress(pickup);
-  } else {
-    const address = pickup.address || (await getAddressFromCoords(pickup.lat, pickup.lng));
-    pickupData = { ...pickup, address };
-  }
+  const pickupData = await resolveValidatedRideEndpoint(pickup, 'Pickup');
+  const dropData = await resolveValidatedRideEndpoint(drop, 'Drop');
 
-  if (typeof drop === 'string') {
-    dropData = await getCoordsFromAddress(drop);
-  } else {
-    const address = drop.address || (await getAddressFromCoords(drop.lat, drop.lng));
-    dropData = { ...drop, address };
+  if (getDistanceFromLatLonInKm(pickupData.lat, pickupData.lng, dropData.lat, dropData.lng) < 0.03) {
+    throw new ApiError(400, 'Pickup and drop locations must be different');
   }
 
   const route = await getRouteDetails(pickupData, dropData);
@@ -227,6 +232,13 @@ export const createRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
     throw new ApiError(400, 'Pickup and drop locations are required');
   }
 
+  const pickupData = await resolveValidatedRideEndpoint(pickup, 'Pickup');
+  const dropData = await resolveValidatedRideEndpoint(drop, 'Drop');
+
+  if (getDistanceFromLatLonInKm(pickupData.lat, pickupData.lng, dropData.lat, dropData.lng) < 0.03) {
+    throw new ApiError(400, 'Pickup and drop locations must be different');
+  }
+
   // Idempotency check: prevent duplicate rides from rapid double clicks or network retries
   if (idempotencyKey) {
     const existingRide = await prisma.ride.findFirst({
@@ -264,19 +276,17 @@ export const createRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
   let trafficDelayMinutes: number | undefined;
   let trafficRatio: number | undefined;
 
-  if (pickup.lat && pickup.lng && drop.lat && drop.lng) {
-    const calculatedRoute = await getRouteDetails(
-      { lat: Number(pickup.lat), lng: Number(pickup.lng) },
-      { lat: Number(drop.lat), lng: Number(drop.lng) }
-    );
-    if (calculatedRoute) {
-      finalDistance = parseFloat(calculatedRoute.distance.toFixed(2));
-      finalDuration = calculatedRoute.duration;
-      finalPolyline = calculatedRoute.polyline || finalPolyline;
-      staticDurationMin = calculatedRoute.staticDuration;
-      trafficDelayMinutes = calculatedRoute.trafficDelayMinutes;
-      trafficRatio = calculatedRoute.trafficRatio;
-    }
+  const calculatedRoute = await getRouteDetails(
+    { lat: pickupData.lat, lng: pickupData.lng },
+    { lat: dropData.lat, lng: dropData.lng }
+  );
+  if (calculatedRoute) {
+    finalDistance = parseFloat(calculatedRoute.distance.toFixed(2));
+    finalDuration = calculatedRoute.duration;
+    finalPolyline = calculatedRoute.polyline || finalPolyline;
+    staticDurationMin = calculatedRoute.staticDuration;
+    trafficDelayMinutes = calculatedRoute.trafficDelayMinutes;
+    trafficRatio = calculatedRoute.trafficRatio;
   }
 
   if (finalDistance && finalDistance > 40) {
@@ -284,9 +294,9 @@ export const createRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
   }
 
   const surge = await calculateDynamicSurge({
-    lat: pickup?.lat,
-    lng: pickup?.lng,
-    pickupAddress: pickup?.address || pickup?.name,
+    lat: pickupData.lat,
+    lng: pickupData.lng,
+    pickupAddress: pickupData.address || pickupData.name,
     distanceKm: finalDistance,
     durationMin: finalDuration,
     staticDurationMin,
@@ -308,14 +318,14 @@ export const createRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
     data: {
       id: rideId,
       customerId,
-      pickupPlaceName: pickup?.name || null,
-      pickupAddress: pickup?.address || 'Pickup Location',
-      pickupLat: pickup?.lat != null ? Number(pickup.lat) : null,
-      pickupLng: pickup?.lng != null ? Number(pickup.lng) : null,
-      dropPlaceName: drop?.name || null,
-      dropAddress: drop?.address || 'Drop Location',
-      dropLat: drop?.lat != null ? Number(drop.lat) : null,
-      dropLng: drop?.lng != null ? Number(drop.lng) : null,
+      pickupPlaceName: pickupData.name || null,
+      pickupAddress: pickupData.address || 'Pickup Location',
+      pickupLat: pickupData.lat,
+      pickupLng: pickupData.lng,
+      dropPlaceName: dropData.name || null,
+      dropAddress: dropData.address || 'Drop Location',
+      dropLat: dropData.lat,
+      dropLng: dropData.lng,
       fare: authoritativeFare,
       currency: 'INR',
       distance: finalDistance,
@@ -338,12 +348,12 @@ export const createRide = asyncHandler(async (req: AuthenticatedRequest, res: Re
     },
   });
 
-  // Filter within 3 km using Haversine
+  // Filter within 5 km using Haversine
   const driversToNotify = availableDrivers.filter((d) => {
-    if (d.currentLat == null || d.currentLng == null || pickup?.lat == null || pickup?.lng == null) {
+    if (d.currentLat == null || d.currentLng == null) {
       return false;
     }
-    const dist = getDistanceFromLatLonInKm(Number(pickup.lat), Number(pickup.lng), d.currentLat, d.currentLng);
+    const dist = getDistanceFromLatLonInKm(pickupData.lat, pickupData.lng, d.currentLat, d.currentLng);
     return dist <= 5; // 5 km dispatch radius
   });
 

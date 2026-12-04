@@ -65,27 +65,6 @@ const decodePolyline = (t: string) => {
 const MapArea = ({ showTraffic }: { showTraffic: boolean }) => {
   const { location, driverGps, refreshCurrentGps, googleMapsKey, incomingRequest, activeRide, surgeStatus } = useRider();
 
-  if (!location) {
-    return (
-      <View style={styles.loadingMap}>
-        {driverGps?.error ? (
-          <>
-            <Ionicons name="location-outline" size={38} color="#f72585" />
-            <Text style={styles.loadingMapText}>{driverGps.error}</Text>
-            <TouchableOpacity style={styles.retryGpsBtn} onPress={refreshCurrentGps}>
-              <Text style={styles.retryGpsBtnText}>Enable & Retry GPS</Text>
-            </TouchableOpacity>
-          </>
-        ) : (
-          <>
-            <ActivityIndicator size="large" color="#f72585" />
-            <Text style={styles.loadingMapText}>Locating partner GPS...</Text>
-          </>
-        )}
-      </View>
-    );
-  }
-
   const activeData = incomingRequest || activeRide;
   const routeCoords = activeData ? decodePolyline(activeData.polyline) : [];
   const surgeMultiplier = surgeStatus?.multiplier ?? 1.0;
@@ -97,10 +76,16 @@ const MapArea = ({ showTraffic }: { showTraffic: boolean }) => {
     ? evaluateDriverGeofence(driverGps, activeTargetCoord, isGoingToPickup ? 'pickup' : 'drop')
     : null;
 
+  const mapCenter = location
+    ? { latitude: Number(location.latitude), longitude: Number(location.longitude) }
+    : activeTargetCoord?.lat != null && activeTargetCoord?.lng != null
+    ? { latitude: Number(activeTargetCoord.lat), longitude: Number(activeTargetCoord.lng) }
+    : { latitude: 17.385, longitude: 78.4867 };
+
   return (
     <View style={styles.map}>
       <RiderWebMapView
-        center={{ latitude: Number(location.latitude), longitude: Number(location.longitude) }}
+        center={mapCenter}
         googleMapsKey={googleMapsKey}
         zoom={activeData ? 16 : 15}
         pickupCoord={activeData ? { lat: activeData.pickup.lat, lng: activeData.pickup.lng } : null}
@@ -112,6 +97,15 @@ const MapArea = ({ showTraffic }: { showTraffic: boolean }) => {
         isWithinGeofence={Boolean(activeEval?.isWithinRadius)}
         style={StyleSheet.absoluteFill}
       />
+
+      {(!location || driverGps?.error) && (
+        <TouchableOpacity style={styles.gpsStatusBanner} onPress={refreshCurrentGps} activeOpacity={0.85}>
+          <Ionicons name="warning-outline" size={14} color="#b45309" />
+          <Text style={styles.gpsStatusBannerText} numberOfLines={1}>
+            {driverGps?.error ? `${driverGps.error} Tap to retry GPS` : 'Acquiring live GPS fix... Tap to refresh'}
+          </Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -654,11 +648,13 @@ const BottomPanel = ({ navigation }: { navigation: any }) => {
 // MAIN DASHBOARD SCREEN
 // ─────────────────────────────────────────────
 export default function RiderDashboard({ navigation }: any) {
-  const { refreshRiderProfile } = useRider();
+  const { refreshRiderProfile, refreshCurrentGps, refreshActiveRide, refreshSurgeStatus } = useRider();
   const [showTraffic, setShowTraffic] = useState(true);
   const [todayEarnings, setTodayEarnings] = useState(0);
 
   useEffect(() => {
+    refreshActiveRide();
+    refreshSurgeStatus();
     refreshRiderProfile()
       .then((profile) => {
         if (profile?.todayEarnings != null) {
@@ -703,6 +699,17 @@ export default function RiderDashboard({ navigation }: any) {
             <Text style={styles.floatingShortcutText}>Score</Text>
           </AnimatedPressable>
         </StaggerItem>
+
+        <StaggerItem index={2} slideDistance={10}>
+          <AnimatedPressable
+            style={styles.floatingShortcutBtn}
+            onPress={refreshCurrentGps}
+            accessibilityLabel="Refresh live GPS location"
+          >
+            <Ionicons name="locate" size={17} color="#2563eb" />
+            <Text style={styles.floatingShortcutText}>GPS</Text>
+          </AnimatedPressable>
+        </StaggerItem>
       </View>
 
       <View style={styles.bottomContainer}>
@@ -742,7 +749,30 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#065f46',
   },
-  map: { flex: 1 },
+  map: { flex: 1, position: 'relative' },
+  gpsStatusBanner: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 168 : 156,
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(254, 243, 199, 0.96)',
+    borderWidth: 1,
+    borderColor: '#fcd34d',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    zIndex: 20,
+    elevation: 5,
+  },
+  gpsStatusBannerText: {
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#92400e',
+  },
   overlay: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 38, left: 14, right: 14, zIndex: 25 },
 
   headerWrapper: { gap: 8 },

@@ -11,6 +11,7 @@ import redisService from './services/redisService.js';
 
 import userRoutes from './routes/userRoutes.js';
 import rideRoutes from './routes/rideRoutes.js';
+import locationRoutes from './routes/locationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import rbacRoutes from './routes/rbacRoutes.js';
@@ -78,6 +79,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/ride', rideRoutes);
+app.use('/api/locations', locationRoutes);
 app.use('/api/rider', riderRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/profile', profileRoutes);
@@ -93,8 +95,18 @@ app.use('/api/driver-onboarding', driverOnboardingRoutes);
 app.use('/api/verification', driverOnboardingRoutes);
 app.use('/api/admin', adminVerificationRoutes);
 
-app.get('/api/config/maps-key', (req: Request, res: Response) => {
-  res.json({ key: process.env.GOOGLE_MAPS_API_KEY || '' });
+// Only expose an optional client/referrer-restricted Maps JS key (never the backend server Places key)
+app.get('/api/config/maps-key', (_req: Request, res: Response) => {
+  const jsKey = (process.env.GOOGLE_MAPS_JS_KEY || '').trim();
+  res.json({
+    key: jsKey,
+    provider: jsKey ? 'google' : 'leaflet',
+    apiKeyRequired: false,
+    placesConfigured: Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
+    message: jsKey
+      ? 'Google Maps JS key configured'
+      : 'Interactive Leaflet street map active (no Maps JS API key required)',
+  });
 });
 
 app.get('/api/health', async (req: Request, res: Response) => {

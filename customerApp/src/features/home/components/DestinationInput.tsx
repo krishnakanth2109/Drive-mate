@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -6,18 +6,15 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import PlaceAutocompleteInput from '../../../components/PlaceAutocompleteInput';
+import PlaceAutocompleteInput, { SelectedPlacePayload } from '../../../components/PlaceAutocompleteInput';
 
-interface PlacePayload {
-  name?: string;
-  address: string;
-  lat: number;
-  lng: number;
-}
+export type PlacePayload = SelectedPlacePayload;
 
 interface Props {
   pickupText: string;
   dropText: string;
+  isPickupSelected?: boolean;
+  isDropSelected?: boolean;
   isLocating: boolean;
   userLocationBias?: { lat: number; lng: number };
   onChangePickupText: (text: string) => void;
@@ -30,11 +27,14 @@ interface Props {
   onClearDrop: () => void;
   onPickDropOnMap: () => void;
   onSwapLocations: () => void;
+  onDropdownOpenChange?: (isOpen: boolean) => void;
 }
 
 export default function DestinationInput({
   pickupText,
   dropText,
+  isPickupSelected = false,
+  isDropSelected = false,
   isLocating,
   userLocationBias,
   onChangePickupText,
@@ -47,7 +47,15 @@ export default function DestinationInput({
   onClearDrop,
   onPickDropOnMap,
   onSwapLocations,
+  onDropdownOpenChange,
 }: Props) {
+  const [pickupDropdownOpen, setPickupDropdownOpen] = useState(false);
+  const [dropDropdownOpen, setDropDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    onDropdownOpenChange?.(pickupDropdownOpen || dropDropdownOpen);
+  }, [pickupDropdownOpen, dropDropdownOpen, onDropdownOpenChange]);
+
   return (
     <View style={styles.card}>
       {/* Pickup Input */}
@@ -55,13 +63,15 @@ export default function DestinationInput({
         <PlaceAutocompleteInput
           placeholder="Pickup point"
           value={pickupText}
+          isSelected={isPickupSelected}
           dotColor="#10b981"
-          dropdownDirection="up"
+          dropdownDirection="down"
           userLocationBias={userLocationBias}
           inputRowStyle={styles.pickupInputRow}
           onChangeText={onChangePickupText}
           onSelect={onSelectPickup}
           onClear={onClearPickup}
+          onDropdownOpenChange={setPickupDropdownOpen}
           rightAction={
             <View style={styles.inlineActions}>
               <TouchableOpacity
@@ -105,13 +115,15 @@ export default function DestinationInput({
         <PlaceAutocompleteInput
           placeholder="Where are you going?"
           value={dropText}
+          isSelected={isDropSelected}
           dotColor="#F97316"
-          dropdownDirection="up"
+          dropdownDirection="down"
           userLocationBias={userLocationBias}
           inputRowStyle={styles.dropInputRow}
           onChangeText={onChangeDropText}
           onSelect={onSelectDrop}
           onClear={onClearDrop}
+          onDropdownOpenChange={setDropDropdownOpen}
           rightAction={
             <TouchableOpacity
               style={styles.pinDropBtn}

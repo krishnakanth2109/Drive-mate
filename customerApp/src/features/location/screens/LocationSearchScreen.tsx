@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, SafeAreaView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, SafeAreaView, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
-import PlaceAutocompleteInput from '../../../components/PlaceAutocompleteInput';
+import PlaceAutocompleteInput, { SelectedPlacePayload } from '../../../components/PlaceAutocompleteInput';
 import { useCustomer } from '../../../context/CustomerContext';
 import { rideHistoryService } from '../../rides/services/rideHistoryService';
 import {
@@ -66,14 +66,14 @@ export default function LocationSearchScreen({ navigation, route }: Props) {
 
   const target = route?.params?.target || 'drop'; // 'pickup' | 'drop'
 
-  const handleSelectPlace = async (place: { name?: string; address: string; lat: number; lng: number }) => {
+  const handleSelectPlace = async (place: SelectedPlacePayload) => {
     if (route?.params?.onSelect) {
       route.params.onSelect(place);
       navigation.goBack();
       return;
     }
 
-    if (userLocation) {
+    if (target === 'drop' && userLocation) {
       const pickup = {
         lat: userLocation.latitude,
         lng: userLocation.longitude,
@@ -87,15 +87,20 @@ export default function LocationSearchScreen({ navigation, route }: Props) {
   };
 
   const handleUseCurrentLocation = async () => {
-    await requestCurrentLocation();
-    if (userLocation) {
-      handleSelectPlace({
-        name: 'Current Location',
-        address: currentAddress || 'Current Location',
-        lat: userLocation.latitude,
-        lng: userLocation.longitude,
-      });
+    const loc = await requestCurrentLocation();
+    if (!loc) {
+      Alert.alert(
+        'Location Unavailable',
+        'Please enable Location Services and grant GPS permission, or search your location manually.'
+      );
+      return;
     }
+    handleSelectPlace({
+      name: 'Current Location',
+      address: loc.address,
+      lat: loc.latitude,
+      lng: loc.longitude,
+    });
   };
 
   return (

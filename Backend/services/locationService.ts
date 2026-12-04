@@ -1,13 +1,48 @@
 import axios from 'axios';
 import dotenv from 'dotenv';
+import { ApiError } from '../utils/ApiError.js';
 
 dotenv.config();
 
-const API_KEY = process.env.GOOGLE_MAPS_API_KEY;
+const getApiKey = (): string | undefined => {
+  const key = process.env.GOOGLE_MAPS_API_KEY?.trim();
+  return key ? key : undefined;
+};
+
+const stripSensitiveText = (value?: string): string => {
+  if (!value) return 'Unknown external service error';
+  return value
+    .replace(/([?&]key=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED_KEY]');
+};
+
+export const isValidCoordinate = (lat: unknown, lng: unknown): boolean => {
+  const nLat = Number(lat);
+  const nLng = Number(lng);
+  if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) return false;
+  if (nLat < -90 || nLat > 90 || nLng < -180 || nLng > 180) return false;
+  if (nLat === 0 && nLng === 0) return false;
+  return true;
+};
+
+export const sanitizePlaceId = (placeId: unknown): string => {
+  if (typeof placeId !== 'string') {
+    throw new ApiError(400, 'placeId must be a string');
+  }
+  const trimmed = placeId.trim();
+  if (!/^[A-Za-z0-9_:-]{3,256}$/.test(trimmed)) {
+    throw new ApiError(400, 'Invalid placeId format');
+  }
+  return trimmed;
+};
 
 export interface LocationCoordinates {
+  placeId?: string;
   address: string;
+  formattedAddress?: string;
   name?: string;
+  area?: string;
+  city?: string;
   lat: number;
   lng: number;
 }
@@ -29,10 +64,71 @@ export interface RouteDetails {
 
 export interface AutocompleteSuggestion {
   placeId: string;
+  name: string;
   mainText: string;
   secondaryText: string;
+  formattedAddress: string;
   fullText: string;
+  area?: string;
+  city?: string;
+  types?: string[];
 }
+
+const extractAreaAndCity = (
+  mainText: string,
+  secondaryText: string,
+  addressComponents?: any[]
+): { area?: string; city?: string } => {
+  if (Array.isArray(addressComponents) && addressComponents.length > 0) {
+    let area: string | undefined;
+    let city: string | undefined;
+
+    for (const comp of addressComponents) {
+      const types: string[] = Array.isArray(comp.types) ? comp.types : [];
+      const text = comp.longText || comp.shortText || '';
+      if (!text) continue;
+
+      if (
+        !area &&
+        (types.includes('sublocality_level_1') ||
+          types.includes('sublocality_level_2') ||
+          types.includes('sublocality') ||
+          types.includes('neighborhood'))
+      ) {
+        area = text;
+      }
+      if (
+        !city &&
+        (types.includes('locality') ||
+          types.includes('administrative_area_level_3') ||
+          types.includes('administrative_area_level_2'))
+      ) {
+        city = text;
+      }
+    }
+
+    if (area || city) return { area, city };
+  }
+
+  const rawParts = secondaryText
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  // Drop trailing Country / PIN segments when extracting Area & City
+  const cleanParts = rawParts.filter((p) => !/^(India|IN|\d{5,6})$/i.test(p));
+
+  if (cleanParts.length >= 3) {
+    return { area: cleanParts[0], city: cleanParts[1] };
+  }
+  if (cleanParts.length === 2) {
+    return { area: mainText || undefined, city: cleanParts[0] };
+  }
+  if (cleanParts.length === 1) {
+    return { city: cleanParts[0] };
+  }
+  return {};
+};
 
 // ---------------------------------------------------------------------------
 // In-Memory Cache — avoids redundant API calls & reduces network latency
@@ -109,7 +205,7 @@ export const getDistanceFromLatLonInKm = (
 };
 
 // ---------------------------------------------------------------------------
-// 1. Places Autocomplete
+// 1. Places Autocomplete (Google Places API New)
 // ---------------------------------------------------------------------------
 export const getPlaceAutocomplete = async (
   input: string,
@@ -119,12 +215,26 @@ export const getPlaceAutocomplete = async (
   if (!input || !input.trim()) return [];
 
   const trimmed = input.trim();
-  const cacheKey = `autocomplete:${trimmed}:${bias?.lat || 0}:${bias?.lng || 0}`;
+  const safeBias =
+    bias && isValidCoordinate(bias.lat, bias.lng)
+      ? {
+          lat: bias.lat,
+          lng: bias.lng,
+          radius: Math.min(50000, Math.max(500, bias.radius || 25000)),
+        }
+      : undefined;
+
+  const cacheKey = `autocomplete:${trimmed.toLowerCase()}:${
+    safeBias ? `${safeBias.lat.toFixed(2)}:${safeBias.lng.toFixed(2)}:${safeBias.radius}` : 'nobias'
+  }`;
   const cached = getCached<AutocompleteSuggestion[]>(cacheKey);
   if (cached) return cached;
 
+  const apiKey = getApiKey();
+  let googleFailure: { status?: number; code?: string; message: string } | null = null;
+
   // Primary: Google Places API (New)
-  if (API_KEY) {
+  if (apiKey) {
     try {
       const payload: any = {
         input: trimmed,
@@ -132,17 +242,17 @@ export const getPlaceAutocomplete = async (
         languageCode: 'en',
       };
 
-      if (bias && bias.lat && bias.lng) {
+      if (safeBias) {
         payload.locationBias = {
           circle: {
-            center: { latitude: bias.lat, longitude: bias.lng },
-            radius: bias.radius || 25000.0, // 25km radius bias
+            center: { latitude: safeBias.lat, longitude: safeBias.lng },
+            radius: safeBias.radius,
           },
         };
       }
 
-      if (sessionToken) {
-        payload.sessionToken = sessionToken;
+      if (sessionToken && sessionToken.trim().length <= 128) {
+        payload.sessionToken = sessionToken.trim();
       }
 
       const res = await axios.post(
@@ -151,34 +261,57 @@ export const getPlaceAutocomplete = async (
         {
           headers: {
             'Content-Type': 'application/json',
-            'X-Goog-Api-Key': API_KEY,
+            'X-Goog-Api-Key': apiKey,
+            'X-Goog-FieldMask':
+              'suggestions.placePrediction.placeId,suggestions.placePrediction.text,suggestions.placePrediction.structuredFormat,suggestions.placePrediction.types',
           },
-          timeout: 4000,
+          timeout: 4500,
         }
       );
 
-      if (res.data?.suggestions?.length) {
-        const results: AutocompleteSuggestion[] = res.data.suggestions
-          .filter((s: any) => s.placePrediction)
-          .map((s: any) => {
-            const pred = s.placePrediction;
-            return {
-              placeId: pred.placeId,
-              mainText: pred.structuredFormat?.mainText?.text || pred.text?.text || trimmed,
-              secondaryText: pred.structuredFormat?.secondaryText?.text || '',
-              fullText: pred.text?.text || trimmed,
-            };
-          });
+      const rawSuggestions = Array.isArray(res.data?.suggestions) ? res.data.suggestions : [];
+      const results: AutocompleteSuggestion[] = rawSuggestions
+        .filter((s: any) => s.placePrediction?.placeId)
+        .map((s: any) => {
+          const pred = s.placePrediction;
+          const mainText = pred.structuredFormat?.mainText?.text || pred.text?.text || trimmed;
+          const secondaryText = pred.structuredFormat?.secondaryText?.text || '';
+          const fullText = pred.text?.text || [mainText, secondaryText].filter(Boolean).join(', ');
+          const { area, city } = extractAreaAndCity(mainText, secondaryText);
 
-        setCache(cacheKey, results);
-        return results;
-      }
+          return {
+            placeId: pred.placeId,
+            name: mainText,
+            mainText,
+            secondaryText,
+            formattedAddress: fullText,
+            fullText,
+            area,
+            city,
+            types: Array.isArray(pred.types) ? pred.types : undefined,
+          };
+        });
+
+      setCache(cacheKey, results);
+      return results;
     } catch (err: any) {
-      console.warn('Google Places API (New) autocomplete error (trying fallback):', err?.response?.data?.error?.message || err?.message);
+      const httpStatus = err?.response?.status;
+      const apiStatus = err?.response?.data?.error?.status;
+      const safeMsg = stripSensitiveText(err?.response?.data?.error?.message || err?.message);
+      googleFailure = { status: httpStatus, code: apiStatus, message: safeMsg };
+      console.warn(`Google Places API (New) autocomplete failed (${httpStatus || err?.code || 'ERR'}): ${safeMsg}`);
+
+      // Surface explicit quota / rate-limit errors cleanly
+      if (httpStatus === 429 || apiStatus === 'RESOURCE_EXHAUSTED') {
+        throw new ApiError(429, 'Location search quota exceeded. Please retry shortly.');
+      }
+      if (httpStatus === 400) {
+        throw new ApiError(400, 'Invalid location search query.');
+      }
     }
   }
 
-  // Fallback: OpenStreetMap Nominatim search
+  // Fallback: OpenStreetMap Nominatim when Google API is unconfigured or unavailable
   try {
     const res = await axios.get('https://nominatim.openstreetmap.org/search', {
       params: {
@@ -191,30 +324,40 @@ export const getPlaceAutocomplete = async (
       headers: {
         'User-Agent': 'DriveMate/1.0 (contact@drivemate.app)',
       },
-      timeout: 4000,
+      timeout: 4500,
     });
 
-    if (Array.isArray(res.data) && res.data.length > 0) {
-      const results: AutocompleteSuggestion[] = res.data.map((item: any) => {
-        const parts = (item.display_name || '').split(', ');
-        const mainText = item.name || parts[0] || trimmed;
-        const secondaryText = parts.slice(1).join(', ');
-        return {
-          placeId: `osm_${item.osm_type || 'node'}_${item.osm_id}`,
-          mainText,
-          secondaryText,
-          fullText: item.display_name,
-        };
-      });
+    const dataArr = Array.isArray(res.data) ? res.data : [];
+    const results: AutocompleteSuggestion[] = dataArr.map((item: any) => {
+      const parts = (item.display_name || '').split(', ');
+      const mainText = item.name || parts[0] || trimmed;
+      const secondaryText = parts.slice(1).join(', ');
+      const addr = item.address || {};
+      const area = addr.suburb || addr.neighbourhood || addr.city_district || addr.town;
+      const city = addr.city || addr.state_district || addr.county;
 
-      setCache(cacheKey, results);
-      return results;
-    }
+      return {
+        placeId: `osm_${item.osm_type || 'node'}_${item.osm_id}`,
+        name: mainText,
+        mainText,
+        secondaryText,
+        formattedAddress: item.display_name,
+        fullText: item.display_name,
+        area,
+        city,
+      };
+    });
+
+    setCache(cacheKey, results);
+    return results;
   } catch (err: any) {
-    console.error('Nominatim autocomplete fallback error:', err?.message);
+    const fallbackMsg = stripSensitiveText(err?.message);
+    console.error('Nominatim autocomplete fallback error:', fallbackMsg);
+    if (err?.code === 'ECONNABORTED' || googleFailure?.message?.includes('timeout')) {
+      throw new ApiError(504, 'Location search timed out. Please retry.');
+    }
+    throw new ApiError(502, 'Unable to fetch location suggestions right now. Please retry.');
   }
-
-  return [];
 };
 
 // ---------------------------------------------------------------------------
@@ -224,73 +367,119 @@ export const getPlaceDetails = async (
   placeId: string,
   sessionToken?: string
 ): Promise<LocationCoordinates | null> => {
-  if (!placeId) return null;
+  const cleanPlaceId = sanitizePlaceId(placeId);
 
-  const cacheKey = `place_details:${placeId}`;
+  const cacheKey = `place_details:${cleanPlaceId}`;
   const cached = getCached<LocationCoordinates>(cacheKey);
   if (cached) return cached;
 
+  const apiKey = getApiKey();
+
   // Primary: Google Places API (New)
-  if (API_KEY && !placeId.startsWith('osm_')) {
+  if (apiKey && !cleanPlaceId.startsWith('osm_')) {
     try {
-      const params: any = {};
-      if (sessionToken) params.sessionToken = sessionToken;
+      const params: Record<string, string> = {};
+      if (sessionToken && sessionToken.trim().length <= 128) {
+        params.sessionToken = sessionToken.trim();
+      }
 
-      const res = await axios.get(`https://places.googleapis.com/v1/places/${placeId}`, {
-        params,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': API_KEY,
-          'X-Goog-FieldMask': 'id,displayName,formattedAddress,location',
-        },
-        timeout: 4000,
-      });
+      const res = await axios.get(
+        `https://places.googleapis.com/v1/places/${encodeURIComponent(cleanPlaceId)}`,
+        {
+          params,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': apiKey,
+            'X-Goog-FieldMask':
+              'id,displayName,formattedAddress,shortFormattedAddress,location,addressComponents',
+          },
+          timeout: 4500,
+        }
+      );
 
-      if (res.data?.location) {
+      const loc = res.data?.location;
+      if (loc && isValidCoordinate(loc.latitude, loc.longitude)) {
+        const displayName = res.data.displayName?.text || '';
+        const formattedAddress = res.data.formattedAddress || displayName || 'Selected Place';
+        const { area, city } = extractAreaAndCity(
+          displayName,
+          res.data.shortFormattedAddress || formattedAddress,
+          res.data.addressComponents
+        );
+
         const data: LocationCoordinates = {
-          name: res.data.displayName?.text || '',
-          address: res.data.formattedAddress || res.data.displayName?.text || 'Selected Place',
-          lat: res.data.location.latitude,
-          lng: res.data.location.longitude,
+          placeId: res.data.id || cleanPlaceId,
+          name: displayName || area || formattedAddress.split(',')[0],
+          address: formattedAddress,
+          formattedAddress,
+          area,
+          city,
+          lat: Number(loc.latitude),
+          lng: Number(loc.longitude),
         };
         setCache(cacheKey, data);
         return data;
       }
+      return null;
     } catch (err: any) {
-      console.warn('Google Place Details error (trying fallback):', err?.response?.data?.error?.message || err?.message);
+      const httpStatus = err?.response?.status;
+      const safeMsg = stripSensitiveText(err?.response?.data?.error?.message || err?.message);
+      console.warn(`Google Place Details error (${httpStatus || err?.code || 'ERR'}): ${safeMsg}`);
+
+      if (httpStatus === 429) {
+        throw new ApiError(429, 'Place lookup rate limit exceeded. Please try again.');
+      }
+      if (httpStatus === 404 || httpStatus === 400) {
+        throw new ApiError(404, 'Selected place could not be found.');
+      }
+      if (err?.code === 'ECONNABORTED') {
+        throw new ApiError(504, 'Place details request timed out.');
+      }
+      throw new ApiError(502, 'Could not fetch selected place coordinates. Please retry.');
     }
   }
 
-  // Fallback: If OSM ID or fallback needed
-  if (placeId.startsWith('osm_')) {
+  // Fallback: OpenStreetMap Lookup for osm_ place IDs
+  if (cleanPlaceId.startsWith('osm_')) {
     try {
-      const parts = placeId.split('_');
-      const osmType = (parts[1] || 'node').charAt(0).toUpperCase(); // N, W, R
+      const parts = cleanPlaceId.split('_');
+      const osmType = (parts[1] || 'node').charAt(0).toUpperCase();
       const osmId = parts[2];
       const res = await axios.get('https://nominatim.openstreetmap.org/lookup', {
         params: {
           osm_ids: `${osmType}${osmId}`,
           format: 'json',
+          addressdetails: 1,
         },
         headers: {
           'User-Agent': 'DriveMate/1.0 (contact@drivemate.app)',
         },
-        timeout: 4000,
+        timeout: 4500,
       });
 
       if (Array.isArray(res.data) && res.data[0]) {
         const item = res.data[0];
+        const lat = parseFloat(item.lat);
+        const lng = parseFloat(item.lon);
+        if (!isValidCoordinate(lat, lng)) return null;
+
+        const addr = item.address || {};
         const data: LocationCoordinates = {
+          placeId: cleanPlaceId,
           name: item.name || item.display_name.split(',')[0],
           address: item.display_name,
-          lat: parseFloat(item.lat),
-          lng: parseFloat(item.lon),
+          formattedAddress: item.display_name,
+          area: addr.suburb || addr.neighbourhood || addr.city_district,
+          city: addr.city || addr.state_district,
+          lat,
+          lng,
         };
         setCache(cacheKey, data);
         return data;
       }
     } catch (err: any) {
-      console.error('OSM Place Lookup error:', err?.message);
+      console.error('OSM Place Lookup error:', stripSensitiveText(err?.message));
+      throw new ApiError(502, 'Failed to resolve place details. Please retry.');
     }
   }
 
@@ -315,8 +504,10 @@ export const getCoordsFromAddress = async (query: any): Promise<LocationCoordina
   const cached = getCached<LocationCoordinates>(cacheKey);
   if (cached) return cached;
 
+  const apiKey = getApiKey();
+
   // Try Google Places (New) autocomplete + details
-  if (API_KEY) {
+  if (apiKey) {
     try {
       const suggestions = await getPlaceAutocomplete(queryStr);
       if (suggestions.length > 0) {
@@ -349,7 +540,7 @@ export const getCoordsFromAddress = async (query: any): Promise<LocationCoordina
       return data;
     }
   } catch (err: any) {
-    console.error('Nominatim Geocoding fallback error:', err?.message);
+    console.error('Nominatim Geocoding fallback error:', stripSensitiveText(err?.message));
   }
 
   // Default coordinate if resolution is impossible (Hyderabad center)
@@ -360,15 +551,21 @@ export const getCoordsFromAddress = async (query: any): Promise<LocationCoordina
 // 4. Reverse Geocoding — Coordinates → Formatted Address
 // ---------------------------------------------------------------------------
 export const getAddressFromCoords = async (lat: number, lng: number): Promise<string> => {
+  if (!isValidCoordinate(lat, lng)) {
+    throw new ApiError(400, 'Invalid coordinates for reverse geocoding');
+  }
+
   const cacheKey = `reverse:${lat.toFixed(5)},${lng.toFixed(5)}`;
   const cached = getCached<string>(cacheKey);
   if (cached) return cached;
 
+  const apiKey = getApiKey();
+
   // Primary: Google Geocoding API
-  if (API_KEY) {
+  if (apiKey) {
     try {
       const res = await axios.get('https://maps.googleapis.com/maps/api/geocode/json', {
-        params: { latlng: `${lat},${lng}`, key: API_KEY },
+        params: { latlng: `${lat},${lng}`, key: apiKey },
         timeout: 4000,
       });
 
@@ -396,7 +593,7 @@ export const getAddressFromCoords = async (lat: number, lng: number): Promise<st
       return address;
     }
   } catch (err: any) {
-    console.error('Reverse Geocoding fallback failed:', err?.message);
+    console.error('Reverse Geocoding fallback failed:', stripSensitiveText(err?.message));
   }
 
   return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
@@ -413,8 +610,10 @@ export const getRouteDetails = async (
   const cached = getCached<RouteDetails>(cacheKey);
   if (cached) return cached;
 
+  const apiKey = getApiKey();
+
   // Primary: Google Routes API (New)
-  if (API_KEY) {
+  if (apiKey) {
     try {
       const res = await axios.post(
         'https://routes.googleapis.com/directions/v2:computeRoutes',
@@ -427,7 +626,7 @@ export const getRouteDetails = async (
         {
           headers: {
             'Content-Type': 'application/json',
-            'X-Goog-Api-Key': API_KEY,
+            'X-Goog-Api-Key': apiKey,
             'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline',
           },
           timeout: 5000,

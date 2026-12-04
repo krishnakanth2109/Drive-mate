@@ -67,7 +67,7 @@ export const RiderProvider = ({ children }: { children: React.ReactNode }) => {
   const [location, setLocation] = useState<any>(null);
   const [driverGps, setDriverGps] = useState<DriverGpsSnapshot | null>(null);
   const [isArrivalSubmitting, setIsArrivalSubmitting] = useState(false);
-  const [googleMapsKey, setGoogleMapsKey] = useState<string | null>('AIzaSyDOMtmUqwZCLcEHSGQI4WpBLnvBiEPmX2E');
+  const [googleMapsKey, setGoogleMapsKey] = useState<string | null>(null);
   const [incomingRequest, setIncomingRequest] = useState<Ride | null>(null);
   const [activeRide, setActiveRide] = useState<Ride | null>(null);
   const [surgeStatus, setSurgeStatus] = useState<RiderSurgeStatus | null>(null);
@@ -195,13 +195,14 @@ export const RiderProvider = ({ children }: { children: React.ReactNode }) => {
       }
     })();
 
-    // Fetch Google Maps API key from backend
+    // Fetch optional browser Google Maps JS API key from backend (never required when Leaflet is active)
     (async () => {
       try {
-        const res = await api.get('/config/maps-key');
-        setGoogleMapsKey(res.data.key || res.data);
+        const res: any = await api.get('/config/maps-key');
+        const rawKey = res?.data?.key ?? res?.key ?? '';
+        setGoogleMapsKey(typeof rawKey === 'string' && rawKey.trim().length > 0 ? rawKey.trim() : null);
       } catch (e) {
-        console.log('Failed to fetch maps key', e);
+        setGoogleMapsKey(null);
       }
     })();
   }, []);
